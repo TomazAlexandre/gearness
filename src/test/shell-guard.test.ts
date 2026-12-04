@@ -30,7 +30,7 @@ test("reading a protected file is not a write; only the redirect target is", () 
 
 test("2>&1 and /dev/null are not files in the repository", () => {
   assert.deepEqual(writes("npm test 2>&1"), []);
-  assert.deepEqual(writes("npm test > /dev/null 2>&1"), [path.resolve("/dev/null")]);
+  assert.deepEqual(writes("npm test > /dev/null 2>&1"), [path.resolve(base, "/dev/null")]);
 });
 
 test("rm, mv, tee, truncate and dd", () => {
@@ -43,7 +43,7 @@ test("rm, mv, tee, truncate and dd", () => {
 });
 
 test("cp, ln and install: only the destination is a write", () => {
-  assert.deepEqual(writes("cp package-lock.json /tmp/backup.json"), [path.resolve("/tmp/backup.json")]);
+  assert.deepEqual(writes("cp package-lock.json /tmp/backup.json"), [path.resolve(base, "/tmp/backup.json")]);
   assert.deepEqual(writes("cp new.json package-lock.json"), [at("package-lock.json")]);
   assert.deepEqual(writes("ln -s ../x dist/link"), [at("dist", "link")]);
 });
