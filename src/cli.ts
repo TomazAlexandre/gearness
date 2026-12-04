@@ -2,6 +2,7 @@
 import path from "node:path";
 import { adapterStatus, sync } from "./adapters.js";
 import { GUARD_HOSTS, type GuardHost, runGuard } from "./guard.js";
+import { runGuardCheck } from "./guard-check.js";
 import { BADGE_END, BADGE_START, badgeMarkdown, badgeUrl, updateBadgeBlock } from "./badge.js";
 import { AGENTS, type AgentId, CONFIG_FILE, type HarnessConfig, loadConfig, STACKS, type Stack } from "./config.js";
 import { checkFiles, fileFromClaudeHook, hookFeedback } from "./check.js";
@@ -30,7 +31,7 @@ type Flags = Record<string, string | boolean>;
 function parseArgs(argv: string[]): { positional: string[]; flags: Flags } {
   const positional: string[] = [];
   const flags: Flags = {};
-  const BOOL = new Set(["strict", "apply", "include-tests", "write", "no-regress", "json", "fix", "ci", "force", "check", "dry-run", "markdown", "keep", "workspaces", "help", "version", "staged", "uninstall"]);
+  const BOOL = new Set(["strict", "apply", "include-tests", "write", "no-regress", "json", "fix", "ci", "force", "check", "dry-run", "markdown", "keep", "workspaces", "help", "version", "staged", "uninstall", "shell", "guard-shell"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith("--")) {
@@ -61,6 +62,7 @@ ${c.bold("Commands")}
   ratchet add|list  Turn agent failures into durable guardrails / show the log
   check [files…]    Fast check of changed files (boundaries, secrets, docs) for hooks
   guard --host H    Refuse edits to 'protected' paths before they happen (hook for claude, cursor, codex; reads the payload on stdin)
+  guard check PATH  Would the guard refuse an edit to PATH? (--command "<shell>" for a shell command; exit 1 if protected)
   install           Wire gearness into the agent loop: Claude Code hook, git pre-commit, MCP server
   mcp               Run the MCP server (stdio) so agents can query the harness
   boundaries suggest  Infer the layering your code already follows and lock it in (--write; --strict freezes the graph)
@@ -83,7 +85,7 @@ ${c.bold("sync")}     --force (overwrite hand-written adapter files)  --check
 ${c.bold("ratchet add")}  --failure "<what happened>" --fix <${FIX_KINDS.join("|")}> --artifact <file> | --rule "<text>"  [--note]
 ${c.bold("check")}    [files…] | --staged | --hook claude (reads the hook payload on stdin)
 ${c.bold("graph")}    --format <mermaid|dot|json>  --markdown  --root <dir>  --include-tests
-${c.bold("install")}  --only <${INTEGRATIONS.join(",")}>  --command "<how to run gearness>"  --uninstall
+${c.bold("install")}  --only <${INTEGRATIONS.join(",")}>  --command "<how to run gearness>"  --uninstall  --guard-shell
 ${c.bold("eval")}     --agent <${Object.keys(AGENT_PRESETS).join("|")}|"cmd {prompt}">  --runs <n>  --parallel <n>
            --task <id,id>  --baseline <git-ref>  --min-pass-rate <0-1>  --keep
 ${c.bold("eval report")}  --last <n>  --markdown
@@ -541,6 +543,14 @@ async function cmdCheck(cwd: string, files: string[], f: Flags): Promise<number>
   return errors ? 1 : 0;
 }
 
+/** `gearness guard check <path...>`: would the guard refuse an edit to these paths, and why? Exit 1 if any is protected. */
+function cmdGuardCheck(cwd: string, files: string[], f: Parameters<typeof cmdGuard>[1]): number {
+  const r = runGuardCheck(cwd, files, Boolean(f.json), str(f, "command"));
+  if (r.stdout) process.stdout.write(r.stdout);
+  if (r.stderr) process.stderr.write(r.stderr);
+  return r.code;
+}
+
 /** Agent hook: answers on stdout in the host's own format. Exits 0 always: a guard problem must never stop an agent. */
 function cmdGuard(cwd: string, f: Flags): number {
   const host = str(f, "host");
@@ -551,7 +561,7 @@ function cmdGuard(cwd: string, f: Flags): number {
   } catch {
     /* no stdin: treated as an empty payload, which is allowed */
   }
-  process.stdout.write(runGuard(host as GuardHost, input, cwd));
+  process.stdout.write(runGuard(host as GuardHost, input, cwd, { shell: f.shell === true }));
   return 0;
 }
 
@@ -559,7 +569,7 @@ function cmdInstall(cwd: string, f: Flags): number {
   const config = requireConfig(cwd);
   const only = str(f, "only")?.split(",").map((s) => s.trim()) as Integration[] | undefined;
   for (const o of only ?? []) if (!INTEGRATIONS.includes(o)) throw new UsageError(`--only accepts ${INTEGRATIONS.join(", ")}`);
-  const actions = install(cwd, config, { only, command: str(f, "command"), remove: f.uninstall === true });
+  const actions = install(cwd, config, { only, command: str(f, "command"), remove: f.uninstall === true, shell: f["guard-shell"] === true });
   const icon = { added: c.green("+"), updated: c.yellow("~"), unchanged: c.gray("="), removed: c.red("-"), manual: c.yellow("!") };
   for (const a of actions) {
     console.log(`  ${icon[a.action]} ${a.integration.padEnd(7)} ${a.file} ${c.gray(a.action)}`);
@@ -749,7 +759,7 @@ async function main(): Promise<number> {
     case "learn": return cmdLearn(cwd, flags);
     case "boundaries": return cmdBoundaries(cwd, sub, flags);
     case "badge": return cmdBadge(cwd, flags, sub);
-    case "guard": return cmdGuard(cwd, flags);
+    case "guard": return sub === "check" ? cmdGuardCheck(cwd, positional.slice(2), flags) : cmdGuard(cwd, flags);
     case "rules": return cmdRules(cwd, flags);
     default:
       throw new UsageError(`unknown command "${cmd}". Run \`${TOOL} --help\`.`);
