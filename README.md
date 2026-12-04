@@ -100,8 +100,9 @@ plus Makefile, justfile and Taskfile targets. Monorepo? `npx gearness init --wor
 | `gearness ratchet add` | Record an agent failure and the guardrail that now prevents it |
 | `gearness ratchet list` | Show the ratchet log and the share of mechanical guardrails |
 | `gearness check [files]` | Fast check of changed files. `--staged` for pre-commit, `--hook claude` for Claude Code |
-| `gearness install` | Wire hooks and the MCP server into the repo. `--only`, `--command`, `--uninstall` |
+| `gearness install` | Wire hooks and the MCP server into the repo. `--only`, `--command`, `--uninstall`, `--guard-shell` (also refuse shell writes to `protected` files) |
 | `gearness guard --host <agent>` | Agent hook: refuse edits to `protected` paths before they happen. Claude Code; experimental for Cursor and Codex |
+| `gearness guard check <path...>` | Would the guard refuse an edit to these paths? Shows the matching `protected` glob. `--command "<shell>"` for a shell command, `--json`; exit 1 if any is protected |
 | `gearness mcp` | MCP server (stdio) so agents can query the harness while they work |
 | `gearness eval` | Run eval tasks against an agent. `--runs`, `--parallel`, `--baseline <ref>`, `--agent`, `--min-pass-rate` |
 | `gearness eval new <id>` / `list` / `report` | Scaffold, list tasks, or show the pass-rate trend |

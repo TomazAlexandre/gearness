@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { loadConfig, type HarnessConfig } from "./config.js";
+import { shellWrites } from "./shell-guard.js";
 import { matchesGlob } from "./util.js";
 
 /**
@@ -22,6 +23,8 @@ export type GuardHost = (typeof GUARD_HOSTS)[number];
 /** Tools that change files. Reads and shell commands are never refused here. Codex reports every edit as apply_patch. */
 const EDIT_TOOLS = /^(edit|multiedit|write|notebookedit|apply_patch|strreplace|str_replace|delete|edit_file)$/i;
 const PATH_KEYS = new Set(["file_path", "filePath", "path", "target_file", "targetFile", "notebook_path"]);
+/** Tools that run shell commands. Judged only when the guard runs with `--shell` (opt-in). */
+const SHELL_TOOLS = /^(bash|shell|powershell|pwsh|local_shell|run_terminal_cmd|run_command|execute_command)$/i;
 const PATCH_HEADERS = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/gm;
 
 type Json = Record<string, unknown>;
@@ -31,7 +34,7 @@ const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && 
  * Resolves symlinks so paths compare equal (macOS: /var is a link to /private/var). Works for files that do not exist
  * yet by resolving the deepest existing ancestor and re-appending the rest. Never throws.
  */
-function canonical(p: string): string {
+export function canonical(p: string): string {
   const abs = path.resolve(p);
   const tail: string[] = [];
   let dir = abs;
@@ -75,8 +78,25 @@ export interface GuardDecision {
 
 const ALLOW: GuardDecision = { allow: true, blocked: [] };
 
+export interface GuardOptions {
+  /** Also judge shell commands (`sed -i`, `> file`, `rm`...). Opt-in: `gearness guard --shell`. */
+  shell?: boolean;
+}
+
+/** The command line of a shell tool call. Codex sends an argv array: elements with spaces or quotes are re-quoted. */
+function shellCommand(payload: Json): string | undefined {
+  const input = payload.tool_input ?? payload.toolInput;
+  if (!isObj(input)) return undefined;
+  const c = input.command ?? input.cmd;
+  if (typeof c === "string") return c;
+  if (Array.isArray(c) && c.every((x): x is string => typeof x === "string")) {
+    return c.map((x) => (/[\s'"$`\\;&|<>()]/.test(x) ? `'${x.replace(/'/g, `'\\''`)}'` : x)).join(" ");
+  }
+  return undefined;
+}
+
 /** Repo-relative POSIX paths for a file: as given (against `root`) and symlink-resolved (against `realRoot`). Outside the repo → none. */
-function relativeCandidates(root: string, realRoot: string, abs: string): string[] {
+export function relativeCandidates(root: string, realRoot: string, abs: string): string[] {
   const out = new Set<string>();
   const pairs: [string, string][] = [[root, abs], [realRoot, canonical(abs)]];
   for (const [r, a] of pairs) {
@@ -87,26 +107,47 @@ function relativeCandidates(root: string, realRoot: string, abs: string): string
   return [...out];
 }
 
+/** The first `protected` glob that matches a repo-relative POSIX path. macOS and Windows file systems ignore case, so
+ * `Package-Lock.json` is the protected `package-lock.json` there. */
+export function protectedMatch(config: HarnessConfig, rel: string): string | undefined {
+  const fold = process.platform === "win32" || process.platform === "darwin";
+  return config.protected.find((g) => matchesGlob(rel, g) || (fold && matchesGlob(rel.toLowerCase(), g.toLowerCase())));
+}
+
+export type PathVerdict =
+  | { status: "protected"; file: string; glob: string }
+  | { status: "allowed"; file: string }
+  | { status: "outside" };
+
+/** The single source of truth for "may an agent edit this path?": used by the hook and by `gearness guard check`.
+ * The path is judged as given AND with symlinks resolved: either one landing on a protected glob refuses it. */
+export function classifyPath(root: string, realRoot: string, config: HarnessConfig, abs: string): PathVerdict {
+  const candidates = relativeCandidates(root, realRoot, abs);
+  for (const p of candidates) {
+    const glob = protectedMatch(config, p);
+    if (glob) return { status: "protected", file: p, glob };
+  }
+  const first = candidates[0];
+  return first === undefined ? { status: "outside" } : { status: "allowed", file: first };
+}
+
 /** Decides whether a tool call may proceed. Paths outside the repository are never this tool's business. */
-export function guardDecision(root: string, config: HarnessConfig, payload: unknown): GuardDecision {
+export function guardDecision(root: string, config: HarnessConfig, payload: unknown, opts: GuardOptions = {}): GuardDecision {
   if (!isObj(payload) || !config.protected.length) return ALLOW;
-  if (!EDIT_TOOLS.test(String(payload.tool_name ?? payload.toolName ?? ""))) return ALLOW;
+  const tool = String(payload.tool_name ?? payload.toolName ?? "");
+  const isEdit = EDIT_TOOLS.test(tool);
+  const isShell = !isEdit && opts.shell === true && SHELL_TOOLS.test(tool);
+  if (!isEdit && !isShell) return ALLOW;
   const roots = payload.workspace_roots;
   const base = typeof payload.cwd === "string" && payload.cwd ? payload.cwd : Array.isArray(roots) && typeof roots[0] === "string" ? roots[0] : root;
   const blocked: GuardDecision["blocked"] = [];
   const realRoot = canonical(root);
-  // macOS and Windows file systems ignore case, so `Package-Lock.json` is the protected `package-lock.json` there.
-  const fold = process.platform === "win32" || process.platform === "darwin";
-  for (const f of editedFiles(payload)) {
-    const abs = path.isAbsolute(f) ? f : path.resolve(base, f);
-    // Check the path as given AND with symlinks resolved: either one landing on a protected glob blocks the edit.
-    for (const p of relativeCandidates(root, realRoot, abs)) {
-      const glob = config.protected.find((g) => matchesGlob(p, g) || (fold && matchesGlob(p.toLowerCase(), g.toLowerCase())));
-      if (glob) {
-        blocked.push({ file: p, glob });
-        break;
-      }
-    }
+  const targets = isShell
+    ? shellWrites(shellCommand(payload) ?? "", base)
+    : editedFiles(payload).map((f) => (path.isAbsolute(f) ? f : path.resolve(base, f)));
+  for (const abs of targets) {
+    const v = classifyPath(root, realRoot, config, abs);
+    if (v.status === "protected") blocked.push({ file: v.file, glob: v.glob });
   }
   if (!blocked.length) return ALLOW;
   const files = blocked.slice(0, 5).map((b) => b.file);
@@ -124,7 +165,8 @@ export function respond(host: GuardHost, d: GuardDecision): string {
   return `${JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: d.reason } })}\n`;
 }
 
-function findRoot(start: string): string | null {
+/** Nearest folder at or above `start` that holds a harness.yaml. */
+export function findRoot(start: string): string | null {
   let dir = path.resolve(start);
   for (;;) {
     if (fs.existsSync(path.join(dir, "harness.yaml"))) return dir;
@@ -135,13 +177,13 @@ function findRoot(start: string): string | null {
 }
 
 /** Reads a hook payload and returns what to print. Never throws. */
-export function runGuard(host: GuardHost, input: string, cwd: string): string {
+export function runGuard(host: GuardHost, input: string, cwd: string, opts: GuardOptions = {}): string {
   try {
     const payload: unknown = input.trim() ? JSON.parse(input) : {};
     const hinted = isObj(payload) ? payload.cwd ?? (Array.isArray(payload.workspace_roots) ? payload.workspace_roots[0] : undefined) : undefined;
     const root = findRoot(typeof hinted === "string" && hinted ? hinted : cwd) ?? findRoot(cwd);
     const config = root ? loadConfig(root).config : undefined;
-    return respond(host, root && config ? guardDecision(root, config, payload) : ALLOW);
+    return respond(host, root && config ? guardDecision(root, config, payload, opts) : ALLOW);
   } catch {
     return respond(host, ALLOW);
   }

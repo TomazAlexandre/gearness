@@ -37,8 +37,12 @@
     "gearness": "dist/cli.js"
   },
   "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./dist/index.js",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -53,10 +57,12 @@
     "docs:rules": "npm run build && node scripts/gen-rules-doc.mjs",
     "harness": "node dist/cli.js doctor",
     "demo": "npm run build && bash scripts/demo.sh",
-    "study:test": "npm run build && node --test study/runner/test/*.test.mjs"
+    "study:test": "npm run build && node --test study/runner/test/*.test.mjs",
+    "check:package": "node scripts/check-package.mjs",
+    "prepublishOnly": "npm run build && npm test && npm run check:package"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "dependencies": {
     "yaml": "^2.5.0"
