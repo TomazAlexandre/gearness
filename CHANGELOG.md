@@ -2,6 +2,13 @@
 
 
 
+## [0.8.0](https://github.com/TomazAlexandre/gearness/compare/v0.7.0...v0.8.0) (2026-12-04)
+
+
+### Features
+
+* **guard:** guard check, opt-in shell guard, TypeScript types and a … ([#30](https://github.com/TomazAlexandre/gearness/issues/30)) ([0c8e28d](https://github.com/TomazAlexandre/gearness/commit/0c8e28ddcef679ea2eb7485348e6faba89e2ff50))
+
 ## 0.7.1
 ### Fixed
 - guard: resolve symlinks before comparing paths. On macOS, protected files
