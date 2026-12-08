@@ -27,3 +27,13 @@ From 1.0.0, `gearness` follows [semantic versioning](https://semver.org). Within
 ## Deprecation
 
 Anything slated for removal is marked as deprecated in the changelog (and, for commands and flags, with a warning) for at least one minor release before it is removed in the next major.
+
+## Agent hook validation
+
+| Host | Status | How it is checked |
+| --- | --- | --- |
+| Claude Code | **Verified in the real agent.** Headless run (`claude -p`, Claude Code 2.1.325, Windows, model haiku): a Write to a protected file, a Bash redirection into a protected folder and `sed -i` on a protected file are refused; a write to an unprotected file goes through. | `npm run e2e:claude` (manual: it needs an API key or a Claude login) |
+| Cursor | Experimental | Payload-level tests only. Not yet confirmed inside Cursor. |
+| Codex | Experimental | Payload-level tests only. A project hook runs only after the project is trusted and the hook is reviewed in `/hooks`. |
+
+Run `npm run e2e:claude` before a release that changes `guard` or `install`.

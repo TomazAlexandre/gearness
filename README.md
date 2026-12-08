@@ -74,7 +74,7 @@ npx gearness install    # Claude Code hook + pre-commit + MCP server, so agents 
 npx gearness boundaries suggest --write   # lock in the architecture you already have
 ```
 
-Requires Node.js 18+ on Linux, macOS or Windows. Detects Node, Python, Go, Java, Rust and .NET projects,
+Requires Node.js 22+ on Linux, macOS or Windows. Detects Node, Python, Go, Java, Rust and .NET projects,
 plus Makefile, justfile and Taskfile targets. Monorepo? `npx gearness init --workspaces`.
 
 ## What `init` creates
@@ -101,7 +101,7 @@ plus Makefile, justfile and Taskfile targets. Monorepo? `npx gearness init --wor
 | `gearness ratchet list` | Show the ratchet log and the share of mechanical guardrails |
 | `gearness check [files]` | Fast check of changed files. `--staged` for pre-commit, `--hook claude` for Claude Code |
 | `gearness install` | Wire hooks and the MCP server into the repo. `--only`, `--command`, `--uninstall`, `--guard-shell` (also refuse shell writes to `protected` files) |
-| `gearness guard --host <agent>` | Agent hook: refuse edits to `protected` paths before they happen. Claude Code; experimental for Cursor and Codex |
+| `gearness guard --host <agent>` | Agent hook: refuse edits to `protected` paths before they happen. Claude Code (verified in the real agent); experimental for Cursor and Codex |
 | `gearness guard check <path...>` | Would the guard refuse an edit to these paths? Shows the matching `protected` glob. `--command "<shell>"` for a shell command, `--json`; exit 1 if any is protected |
 | `gearness mcp` | MCP server (stdio) so agents can query the harness while they work |
 | `gearness eval` | Run eval tasks against an agent. `--runs`, `--parallel`, `--baseline <ref>`, `--agent`, `--min-pass-rate` |
@@ -301,6 +301,7 @@ gates:
 - [x] Architecture inference and graph, context X-ray, learning loop, regression gate, rename-aware doc fixes
 - [ ] Official rule presets (Next.js, Django, Spring, Go services)
 - [x] `protected` paths refused before the edit: Claude Code hook, plus experimental Cursor and Codex hooks (`install --only cursor|codex`)
+- [x] Claude Code hook (including `guard --shell`) verified against a real Claude Code, headless, on Windows (`npm run e2e:claude`)
 - [ ] Gemini CLI hook, and confirming the Cursor and Codex hooks inside the real agents
 - [ ] Optional LLM-assisted plugins (suggest a guardrail for a ratchet entry, draft ARCHITECTURE.md)
 
@@ -315,6 +316,11 @@ npm run demo
 The demo creates a small layered app, infers and freezes its architecture, installs the Claude Code hook, simulates an
 agent importing the database from the UI (caught instantly, twice), learns a rule from it, and prints the graph,
 the context X-ray and the score.
+
+## Security and stability
+
+- Found a vulnerability? Please report it privately: see [SECURITY.md](SECURITY.md).
+- What semantic versioning covers, what is experimental and how Node.js versions are supported: see [docs/STABILITY.md](docs/STABILITY.md).
 
 ## Contributing
 

@@ -45,7 +45,7 @@ npx gearness lint       # problemas no estilo eslint (sai com 1 se houver erros)
 npx gearness install    # hook do Claude Code + pre-commit + servidor MCP
 ```
 
-Requer Node.js 18+ em Linux, macOS ou Windows. Detecta projetos Node, Python, Go, Java, Rust e .NET, além de
+Requer Node.js 22+ em Linux, macOS ou Windows. Detecta projetos Node, Python, Go, Java, Rust e .NET, além de
 Makefile, justfile e Taskfile. Monorepo? `npx gearness init --workspaces`.
 
 ## Comandos
@@ -59,7 +59,9 @@ Makefile, justfile e Taskfile. Monorepo? `npx gearness init --workspaces`.
 | `gearness ratchet add` | Registra uma falha do agente e o guardrail que agora a impede |
 | `gearness ratchet list` | Mostra o histórico e a proporção de guardrails mecânicos |
 | `gearness check [arquivos]` | Checagem rápida dos arquivos alterados. `--staged` (pre-commit), `--hook claude` |
-| `gearness install` | Instala hooks e o servidor MCP no repositório. `--only`, `--command`, `--uninstall` |
+| `gearness install` | Instala hooks e o servidor MCP no repositório. `--only`, `--command`, `--uninstall`, `--guard-shell` (recusa também escritas via shell em arquivos `protected`) |
+| `gearness guard --host <agente>` | Hook do agente: recusa edições em caminhos `protected` antes que aconteçam. Claude Code (verificado no agente real); experimental para Cursor e Codex |
+| `gearness guard check <caminho...>` | O guard recusaria uma edição nesses caminhos? Mostra o glob `protected` que casou. `--command "<shell>"` para um comando de shell, `--json`; sai com 1 se algum estiver protegido |
 | `gearness mcp` | Servidor MCP (stdio) para os agentes consultarem o harness |
 | `gearness eval` | Roda tarefas de avaliação com um agente. `--runs`, `--parallel`, `--baseline <ref>`, `--min-pass-rate` |
 | `gearness eval new <id>` / `list` / `report` | Cria, lista tarefas ou mostra a tendência da taxa de acerto |
@@ -150,6 +152,11 @@ Coloque um arquivo em `.harness/rules/` ou publique regras como pacote npm - vej
 Vinte e duas regras em seis pilares: **contexto**, **verificação**, **arquitetura**, **ferramentas de agente**, **segurança** e **ciclo de feedback**.
 Um harness recém-criado tira cerca de 75: a estrutura existe, o conhecimento ainda não. Veja [docs/rules.md](docs/rules.md)
 e [docs/principles.md](docs/principles.md).
+
+## Segurança e estabilidade
+
+- Encontrou uma vulnerabilidade? Reporte em privado: veja [SECURITY.md](SECURITY.md).
+- O que o versionamento semântico cobre, o que é experimental e como as versões do Node.js são suportadas: veja [docs/STABILITY.md](docs/STABILITY.md).
 
 ## Contribuindo
 
