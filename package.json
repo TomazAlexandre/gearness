@@ -59,7 +59,8 @@
     "demo": "npm run build && bash scripts/demo.sh",
     "study:test": "npm run build && node --test study/runner/test/*.test.mjs",
     "check:package": "node scripts/check-package.mjs",
-    "prepublishOnly": "npm run build && npm test && npm run check:package"
+    "prepublishOnly": "npm run build && npm test && npm run check:package",
+    "e2e:claude": "node scripts/e2e-claude.mjs"
   },
   "engines": {
     "node": ">=22"
