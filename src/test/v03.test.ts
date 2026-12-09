@@ -147,7 +147,7 @@ describe("install", () => {
     install(dir, config, { remove: true });
     assert.equal(JSON.parse(read(dir, ".claude/settings.json")).hooks.PostToolUse.length, 1);
     assert.ok(!fs.existsSync(hook));
-    assert.ok(!("gearness" in JSON.parse(read(dir, ".mcp.json")).mcpServers));
+    assert.ok(!fs.existsSync(path.join(dir, ".mcp.json")), "uninstall removes an MCP file that holds nothing else");
   });
   it("registers the MCP server for each targeted agent and respects other hook managers", () => {
     const dir = tmpRepo({ "package.json": NODE_PKG, "lefthook.yml": "pre-commit:\n  commands: {}\n" });

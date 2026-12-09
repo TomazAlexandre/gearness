@@ -659,7 +659,14 @@ function cmdContext(cwd: string, target: string | undefined, f: Flags): number {
 function cmdGraph(cwd: string, f: Flags): number {
   const config = loadConfig(cwd).config;
   const graph = buildGraph(cwd, { root: str(f, "root"), includeTests: f["include-tests"] === true });
-  if (!graph.modules.length) return console.log(c.gray("no source files found")), 0;
+  const wanted = str(f, "format") ?? (f.json ? "json" : "mermaid");
+  if (!["mermaid", "dot", "json"].includes(wanted)) throw new UsageError("--format must be mermaid, dot or json");
+  if (!graph.modules.length) {
+    // Keep stdout machine-readable: JSON consumers get valid JSON, everyone else gets the message on stderr.
+    if (wanted === "json") console.log(JSON.stringify({ ...graph, violations: [], note: "no source files found" }, null, 2));
+    else console.error(c.gray("no source files found"));
+    return 0;
+  }
   const bad = config ? violationEdges(cwd, graph, config.boundaries) : [];
   const format = str(f, "format") ?? (f.json ? "json" : "mermaid");
   if (format === "json") return console.log(JSON.stringify({ ...graph, violations: bad }, null, 2)), 0;

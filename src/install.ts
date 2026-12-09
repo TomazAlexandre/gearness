@@ -103,6 +103,10 @@ function installClaude(cwd: string, cmd: string, remove: boolean, guard: boolean
   if (action === "unchanged") return { integration: "claude", file: rel, action };
   settings.hooks = hooks;
   if (!Object.keys(hooks).length) delete settings.hooks;
+  if (remove && !Object.keys(settings).length) {
+      removeFile(file);
+      return { integration: "claude", file: rel, action };
+    }
   writeJson(file, settings);
   return { integration: "claude", file: rel, action };
 }
@@ -188,7 +192,7 @@ function installGit(cwd: string, cmd: string, remove: boolean): InstallAction {
     if (!isOurs(text)) return { integration: "git", file: rel, action: "unchanged" };
     const rest = text!.split("\n").filter((l) => !isOurs(l) && l !== "# gearness").join("\n");
     if (/^(#!.*\n?)?\s*$/.test(rest)) fs.rmSync(file);
-    else writeFile(file, rest);
+    else writeFile(file, `${rest.trimEnd()}\n`);
     return { integration: "git", file: rel, action: "removed" };
   }
   if (isOurs(text)) {
@@ -217,7 +221,12 @@ function installMcp(cwd: string, config: HarnessConfig, cmd: string, remove: boo
     if (remove) {
       if (!had) return { integration: "mcp" as const, file: rel, action: "unchanged" as const };
       delete servers.gearness;
-      data[key] = servers;
+      if (Object.keys(servers).length) data[key] = servers;
+      else delete data[key];
+      if (!Object.keys(data).length) {
+        removeFile(file);
+        return { integration: "mcp", file: rel, action: "removed" };
+      }
       writeJson(file, data);
       return { integration: "mcp" as const, file: rel, action: "removed" as const };
     }
