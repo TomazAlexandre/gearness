@@ -2,6 +2,13 @@
 
 
 
+## [0.9.1](https://github.com/TomazAlexandre/gearness/compare/v0.9.0...v0.9.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* valid JSON from graph on projects without sources, detect .NET .slnx and nested projects, and uninstall without leftovers ([#38](https://github.com/TomazAlexandre/gearness/issues/38)) ([0b66e6a](https://github.com/TomazAlexandre/gearness/commit/0b66e6adcb18afcad4491656221752502b63e028))
+
 ## 0.7.1
 ### Fixed
 - guard: resolve symlinks before comparing paths. On macOS, protected files
