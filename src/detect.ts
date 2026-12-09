@@ -4,6 +4,29 @@ import YAML from "yaml";
 import type { Stack } from "./config.js";
 import { exists, readFile } from "./util.js";
 
+/** A .NET project: a solution or project file in the root (.sln, and the newer .slnx), or a project up to two folders down (src/App/App.csproj). */
+function hasDotnetProject(cwd: string): boolean {
+  const isProject = (f: string) => /\.(sln|slnx|csproj|fsproj|vbproj)$/i.test(f);
+  const SKIP = /^(node_modules|bin|obj|vendor|dist|build|target)$/;
+  const list = (dir: string) => {
+    try {
+      return fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return [];
+    }
+  };
+  const top = list(cwd);
+  if (top.some((e) => e.isFile() && (isProject(e.name) || e.name === "Directory.Build.props"))) return true;
+  for (const d of top.filter((e) => e.isDirectory() && !SKIP.test(e.name) && !e.name.startsWith("."))) {
+    const inner = list(path.join(cwd, d.name));
+    if (inner.some((e) => e.isFile() && isProject(e.name))) return true;
+    for (const d2 of inner.filter((e) => e.isDirectory() && !SKIP.test(e.name) && !e.name.startsWith("."))) {
+      if (list(path.join(cwd, d.name, d2.name)).some((e) => e.isFile() && isProject(e.name))) return true;
+    }
+  }
+  return false;
+}
+
 export interface Detection {
   name: string;
   stack: Stack;
@@ -119,7 +142,7 @@ export function detect(cwd: string): Detection {
     commands.build = "cargo build";
     commands.lint = "cargo clippy -- -D warnings";
     commands.test = "cargo test";
-  } else if (fs.readdirSync(cwd).some((f) => f.endsWith(".sln") || f.endsWith(".csproj"))) {
+  } else if (hasDotnetProject(cwd)) {
     stack = "dotnet";
     commands.build = "dotnet build";
     commands.lint = "dotnet format --verify-no-changes";
