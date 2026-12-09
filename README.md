@@ -89,6 +89,8 @@ plus Makefile, justfile and Taskfile targets. Monorepo? `npx gearness init --wor
 | `.github/workflows/gearness.yml` | CI gate: lint + minimum score |
 | `CLAUDE.md`, `.cursor/rules/gearness.mdc`, `.github/copilot-instructions.md`, … | Generated adapters for the agents you use (Claude Code, Cursor, Copilot, Gemini CLI, Windsurf, Cline; Codex reads `AGENTS.md` natively) |
 
+If `AGENTS.md` does not exist yet, `init` copies the content of any hand-written `CLAUDE.md`, `.github/copilot-instructions.md`, `.cursorrules`, `GEMINI.md` or `.windsurfrules` into it (under "Imported instructions") and regenerates those files as adapters, so keep your own edits in `AGENTS.md` from then on. If `AGENTS.md` already exists it is kept as it is and hand-written adapter files are left alone.
+
 ## Commands
 
 | Command | What it does |
@@ -153,6 +155,8 @@ gearness: this change breaks the repository's harness rules.
 
 …and fixes it before moving on. Through the MCP server, agents can also ask `harness_can_import` before writing an
 import and `harness_check_files` before declaring a task done. See [docs/integrations.md](docs/integrations.md).
+
+`install` rewrites the JSON config files it edits (`.claude/settings.json`, `.mcp.json`, …) with 2-space indentation, so comments are not kept and a short array may be spread over several lines. Your own settings are preserved; only the formatting changes.
 
 ## Infer the architecture you already have
 
