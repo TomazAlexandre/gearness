@@ -173,7 +173,7 @@ layers above them" for every one-directional dependency, verifies each proposal 
 cycles instead of hiding them. `--strict` freezes the whole graph, so an agent cannot add a new coupling (or skip a
 layer) without a deliberate change to `harness.yaml`. Tests are exempt automatically. `gearness graph --markdown`
 renders it as a Mermaid diagram with violations in red.
-See [docs/architecture.md](docs/architecture.md).
+See [docs/configuration.md](docs/configuration.md#boundaries).
 
 ## Context X-ray
 
@@ -330,6 +330,12 @@ the context X-ray and the score.
 
 Issues and PRs welcome - see [CONTRIBUTING.md](CONTRIBUTING.md). This repository is harnessed with gearness itself:
 start with [AGENTS.md](AGENTS.md).
+
+## Sponsors
+
+gearness is free, MIT-licensed and maintained in my spare time. If it saves your team time or keeps an agent
+away from files it should not touch, consider [sponsoring the project](https://github.com/sponsors/TomazAlexandre). Sponsorship pays for the time that
+goes into new presets, agent hooks and releases, and companies can get help setting up their harness.
 
 ## License
 
