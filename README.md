@@ -89,6 +89,8 @@ plus Makefile, justfile and Taskfile targets. Monorepo? `npx gearness init --wor
 | `.github/workflows/gearness.yml` | CI gate: lint + minimum score |
 | `CLAUDE.md`, `.cursor/rules/gearness.mdc`, `.github/copilot-instructions.md`, … | Generated adapters for the agents you use (Claude Code, Cursor, Copilot, Gemini CLI, Windsurf, Cline; Codex reads `AGENTS.md` natively) |
 
+If `AGENTS.md` does not exist yet, `init` copies the content of any hand-written `CLAUDE.md`, `.github/copilot-instructions.md`, `.cursorrules`, `GEMINI.md` or `.windsurfrules` into it (under "Imported instructions") and regenerates those files as adapters, so keep your own edits in `AGENTS.md` from then on. If `AGENTS.md` already exists it is kept as it is and hand-written adapter files are left alone.
+
 ## Commands
 
 | Command | What it does |
@@ -154,6 +156,8 @@ gearness: this change breaks the repository's harness rules.
 …and fixes it before moving on. Through the MCP server, agents can also ask `harness_can_import` before writing an
 import and `harness_check_files` before declaring a task done. See [docs/integrations.md](docs/integrations.md).
 
+`install` rewrites the JSON config files it edits (`.claude/settings.json`, `.mcp.json`, …) with 2-space indentation, so comments are not kept and a short array may be spread over several lines. Your own settings are preserved; only the formatting changes.
+
 ## Infer the architecture you already have
 
 ```text
@@ -169,7 +173,7 @@ layers above them" for every one-directional dependency, verifies each proposal 
 cycles instead of hiding them. `--strict` freezes the whole graph, so an agent cannot add a new coupling (or skip a
 layer) without a deliberate change to `harness.yaml`. Tests are exempt automatically. `gearness graph --markdown`
 renders it as a Mermaid diagram with violations in red.
-See [docs/architecture.md](docs/architecture.md).
+See [docs/configuration.md](docs/configuration.md#boundaries).
 
 ## Context X-ray
 
@@ -326,6 +330,12 @@ the context X-ray and the score.
 
 Issues and PRs welcome - see [CONTRIBUTING.md](CONTRIBUTING.md). This repository is harnessed with gearness itself:
 start with [AGENTS.md](AGENTS.md).
+
+## Sponsors
+
+gearness is free, MIT-licensed and maintained in my spare time. If it saves your team time or keeps an agent
+away from files it should not touch, consider [sponsoring the project](https://github.com/sponsors/TomazAlexandre). Sponsorship pays for the time that
+goes into new presets, agent hooks and releases, and companies can get help setting up their harness.
 
 ## License
 
