@@ -1,7 +1,5 @@
 # Stability and versioning
 
-> Draft policy for 1.0. Edit anything here that you do not want to promise before releasing 1.0.0.
-
 From 1.0.0, `gearness` follows [semantic versioning](https://semver.org). Within a major version:
 
 ## What is stable
