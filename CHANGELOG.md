@@ -2,6 +2,13 @@
 
 
 
+## [1.0.0-rc.1](https://github.com/TomazAlexandre/gearness/compare/v0.9.1...v1.0.0-rc.1) (2026-12-14)
+
+
+### Miscellaneous Chores
+
+* release 1.0.0-rc.1 ([604ae58](https://github.com/TomazAlexandre/gearness/commit/604ae583a122863d3139cff868eea3d225ac2e93))
+
 ## [0.9.1](https://github.com/TomazAlexandre/gearness/compare/v0.9.0...v0.9.1) (2026-12-09)
 
 
