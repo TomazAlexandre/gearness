@@ -2,6 +2,18 @@
 
 
 
+## [1.0.0](https://github.com/TomazAlexandre/gearness/compare/v1.0.0-rc.2...v1.0.0) (2026-12-15)
+
+
+### Features
+
+* hooks and the init workflow use gearness@1; docs point to [@v1](https://github.com/v1) ([#46](https://github.com/TomazAlexandre/gearness/issues/46)) ([a60f962](https://github.com/TomazAlexandre/gearness/commit/a60f96205185a611d26a2585c3b52d223251f06e))
+
+
+### Miscellaneous Chores
+
+* release 1.0.0 ([478ead3](https://github.com/TomazAlexandre/gearness/commit/478ead3cc4b4fea3691cab34f54de08f573fa3f0))
+
 ## [1.0.0-rc.2](https://github.com/TomazAlexandre/gearness/compare/v1.0.0-rc.1...v1.0.0-rc.2) (2026-12-15)
 
 
