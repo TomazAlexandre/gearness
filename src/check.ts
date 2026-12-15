@@ -2,8 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { sync } from "./adapters.js";
 import { CONFIG_FILE, type HarnessConfig, loadConfig } from "./config.js";
+import { protectedMatch } from "./guard.js";
 import { checkBoundaries } from "./imports.js";
 import { contextFiles, type Diagnostic, RULES, runRules, SECRET_PATTERNS } from "./rules.js";
+import { lockfileWithManifest } from "./turn-guard.js";
 import { localize, msg } from "./i18n.js";
 import { lineOf, posix, readFile } from "./util.js";
 
@@ -34,11 +36,12 @@ export function nearestHarness(fileAbs: string, stopAt: string): string | null {
  * architecture boundaries, secrets, and per-file context rules. Files are grouped by their
  * nearest harness (so monorepo workspaces use their own boundaries).
  */
-export function checkFiles(repoRoot: string, files: string[], opts: { autoSync?: boolean } = {}): CheckResult[] {
+export function checkFiles(repoRoot: string, files: string[], opts: { autoSync?: boolean; staged?: boolean } = {}): CheckResult[] {
   const groups = new Map<string, string[]>();
   for (const f of files) {
     const abs = path.resolve(repoRoot, f);
-    if (!fs.existsSync(abs)) continue;
+    // A staged deletion of a protected file still deserves the warning below; everything else needs the file.
+    if (!fs.existsSync(abs) && !opts.staged) continue;
     const root = nearestHarness(abs, repoRoot);
     if (!root) continue;
     groups.set(root, [...(groups.get(root) ?? []), posix(path.relative(root, abs))]);
@@ -58,8 +61,24 @@ export function checkFiles(repoRoot: string, files: string[], opts: { autoSync?:
   return results;
 }
 
-function checkGroup(root: string, config: HarnessConfig, rels: string[], opts: { autoSync?: boolean }): CheckResult {
+function checkGroup(root: string, config: HarnessConfig, rels: string[], opts: { autoSync?: boolean; staged?: boolean }): CheckResult {
   const diagnostics: Diagnostic[] = [];
+  // Pre-commit: a protected file in the commit. A warning, not an error: a person may regenerate it on purpose.
+  if (opts.staged) {
+    const staged = new Set(rels);
+    for (const rel of rels) {
+      const glob = protectedMatch(config, rel);
+      if (glob && !lockfileWithManifest(rel, staged))
+        diagnostics.push({
+          rule: "guard/protected",
+          severity: "warn",
+          file: rel,
+          message: `protected file in the commit (protected: ${glob})`,
+          hint: "agents must not change it: if an agent did, undo the change; if a person regenerated it on purpose, go ahead",
+        });
+    }
+    rels = rels.filter((r) => fs.existsSync(path.join(root, r)));
+  }
   for (const v of checkBoundaries(root, config.boundaries, rels).violations)
     diagnostics.push({
       rule: "architecture/boundaries",

@@ -613,7 +613,7 @@ async function cmdCheck(cwd: string, files: string[], f: Flags): Promise<number>
     }
   }
   if (!list.length) return console.log(c.gray(msg("nothing to check"))), 0;
-  const results = checkFiles(root, list, { autoSync: false });
+  const results = checkFiles(root, list, { autoSync: false, staged: f.staged === true });
   if (f.staged) for (const r of results) recordEvents(r.root, "pre-commit", r.diagnostics.filter((d) => d.severity === "error"));
   const ds = results.flatMap((r) => r.diagnostics.map((d) => ({ ...d, file: posix(path.relative(root, path.join(r.root, d.file ?? ""))) })));
   if (f.json) return console.log(JSON.stringify({ checked: list.length, diagnostics: ds }, null, 2)), ds.some((d) => d.severity === "error") ? 1 : 0;

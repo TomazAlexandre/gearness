@@ -103,7 +103,7 @@ If `AGENTS.md` does not exist yet, `init` copies the content of any hand-written
 | `gearness ratchet list` | Show the ratchet log and the share of mechanical guardrails |
 | `gearness check [files]` | Fast check of changed files. `--staged` for pre-commit, `--hook claude` for Claude Code |
 | `gearness install` | Wire hooks and the MCP server into the repo. `--only`, `--command`, `--uninstall`, `--guard-shell` (also refuse shell writes to `protected` files) |
-| `gearness guard --host <agent>` | Agent hook: refuse edits to `protected` paths before they happen. Claude Code (verified in the real agent); experimental for Cursor and Codex |
+| `gearness guard --host <agent>` | Agent hook: refuse edits to `protected` paths before they happen. With Claude Code it also checks at the end of each turn that no protected file changed by any other means (a script, a build step). Claude Code (verified in the real agent); experimental for Cursor and Codex |
 | `gearness guard check <path...>` | Would the guard refuse an edit to these paths? Shows the matching `protected` glob. `--command "<shell>"` for a shell command, `--json`; exit 1 if any is protected |
 | `gearness mcp` | MCP server (stdio) so agents can query the harness while they work |
 | `gearness eval` | Run eval tasks against an agent. `--runs`, `--parallel`, `--baseline <ref>`, `--agent`, `--min-pass-rate` |
