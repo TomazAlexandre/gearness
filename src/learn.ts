@@ -3,6 +3,7 @@
  * never sent anywhere). `gearness learn` finds what agents keep getting wrong and proposes durable
  * rules, so the harness improves from real behavior instead of guesses.
  */
+import { localizeIn } from "./i18n.js";
 import fs from "node:fs";
 import path from "node:path";
 import type { HarnessConfig } from "./config.js";
@@ -115,5 +116,9 @@ export function findLessons(root: string, opts: { min?: number } = {}): Lesson[]
 export function applyLessons(root: string, config: HarnessConfig, lessons: Lesson[]): RatchetEntry[] {
   return lessons
     .filter((l) => !l.learned)
-    .map((l) => addEntry(root, config.context.entry, { failure: `Agents repeatedly ${l.pattern} (${l.count}× over ${l.days} day${l.days === 1 ? "" : "s"})`, fix: "doc", rule: l.rule, note: `learned:${l.key}` }));
+    .map((l) => {
+      // Written into the harness's own files, so in the harness's language (not the one forced for this run).
+      const tr = (text: string) => localizeIn(config.language ?? "en", text);
+      return addEntry(root, config.context.entry, { failure: tr(`Agents repeatedly ${l.pattern} (${l.count}× over ${l.days} day${l.days === 1 ? "" : "s"})`), fix: "doc", rule: tr(l.rule), note: `learned:${l.key}` });
+    });
 }

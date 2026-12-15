@@ -4,6 +4,7 @@ import { sync } from "./adapters.js";
 import { CONFIG_FILE, type HarnessConfig, loadConfig } from "./config.js";
 import { checkBoundaries } from "./imports.js";
 import { contextFiles, type Diagnostic, RULES, runRules, SECRET_PATTERNS } from "./rules.js";
+import { localize, msg } from "./i18n.js";
 import { lineOf, posix, readFile } from "./util.js";
 
 /** Context rules that can be judged per file, cheaply, while an agent is working. */
@@ -106,11 +107,11 @@ export function hookFeedback(results: CheckResult[], repoRoot: string): string {
   for (const r of results)
     for (const d of r.diagnostics) {
       const file = posix(path.relative(repoRoot, path.join(r.root, d.file ?? CONFIG_FILE)));
-      lines.push(`- ${file}${d.line ? `:${d.line}` : ""} ${d.message} [${d.rule}]${d.hint ? `\n  fix: ${d.hint}` : ""}`);
+      lines.push(`- ${file}${d.line ? `:${d.line}` : ""} ${localize(d.message)} [${d.rule}]${d.hint ? `\n  ${msg("fix: {hint}", { hint: localize(d.hint) })}` : ""}`);
     }
   return [
-    "gearness: this change breaks the repository's harness rules.",
+    msg("gearness: this change breaks the repository's harness rules."),
     ...lines,
-    "Fix these before continuing. The rules come from harness.yaml and AGENTS.md; do not work around them.",
+    msg("Fix these before continuing. The rules come from harness.yaml and AGENTS.md; do not work around them."),
   ].join("\n");
 }

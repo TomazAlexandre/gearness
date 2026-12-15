@@ -12,9 +12,10 @@ No network access, no LLM calls: every command is deterministic so it can run in
 |---|---|---|
 | `src/cli.ts` | Argument parsing, output formatting (text, JSON, markdown), exit codes | everything |
 | `src/index.ts` | Public API for plugins and programmatic use (`defineRule`, types) | library modules |
-| `src/config.ts` | `harness.yaml` schema, validation, defaults, serialization | `util`, `meta` |
+| `src/config.ts` | `harness.yaml` schema, validation, defaults, serialization | `util`, `meta`, `i18n` |
+| `src/i18n.ts` | Language selection (`--lang`, `GEARNESS_LANG`, `language:`), message catalog and translation of findings for people; machine output stays English | none (leaf) |
 | `src/detect.ts` | Stack, command, task-runner and workspace detection | `util`, `config` (types) |
-| `src/templates.ts` | Content of every scaffolded file | `config` (types), `meta`, `util` |
+| `src/templates.ts` | Content of every scaffolded file, in English and Brazilian Portuguese | `config` (types), `i18n` (types), `meta`, `util` |
 | `src/init.ts` | Scaffolding (recursive for workspaces), imports legacy instruction files | `detect`, `templates`, `adapters`, `config` |
 | `src/adapters.ts` | Renders and checks agent-specific files from the entry file; detects tools in use | `config`, `util` |
 | `src/ratchet.ts` | Ratchet log (`.harness/ratchet.yaml`) and learned-rule insertion | `templates`, `util` |

@@ -74,7 +74,7 @@ npx gearness install    # hook do Claude Code + pre-commit + servidor MCP, para 
 npx gearness boundaries suggest --write   # trava a arquitetura que você já tem
 ```
 
-Requer Node.js 22+ em Linux, macOS ou Windows. Detecta projetos Node, Python, Go, Java, Rust e .NET, além de
+Requer Node.js 22+ em Linux, macOS ou Windows. Fala inglês e português do Brasil: `npx gearness init --lang pt-BR` cria os arquivos em português, grava `language: pt-BR` no `harness.yaml` e, a partir daí, as mensagens, o feedback do hook e as recusas do guard saem em português (veja [configuração](docs/configuration.md#language)). Num terminal em português, o `init` pergunta o idioma. Detecta projetos Node, Python, Go, Java, Rust e .NET, além de
 alvos de Makefile, justfile e Taskfile. Monorepo? `npx gearness init --workspaces`.
 
 ## O que o `init` cria
@@ -89,7 +89,7 @@ alvos de Makefile, justfile e Taskfile. Monorepo? `npx gearness init --workspace
 | `.github/workflows/gearness.yml` | Gate no CI: lint + nota mínima |
 | `CLAUDE.md`, `.cursor/rules/gearness.mdc`, `.github/copilot-instructions.md`, … | Adaptadores gerados para os agentes que você usa (Claude Code, Cursor, Copilot, Gemini CLI, Windsurf, Cline; o Codex lê o `AGENTS.md` nativamente) |
 
-Se o `AGENTS.md` ainda não existe, o `init` copia para ele o conteúdo de qualquer `CLAUDE.md`, `.github/copilot-instructions.md`, `.cursorrules`, `GEMINI.md` ou `.windsurfrules` escrito à mão (na seção "Imported instructions") e regenera esses arquivos como adaptadores. A partir daí, faça as suas edições no `AGENTS.md`. Se o `AGENTS.md` já existe, ele é mantido como está e os adaptadores escritos à mão não são tocados.
+Se o `AGENTS.md` ainda não existe, o `init` copia para ele o conteúdo de qualquer `CLAUDE.md`, `.github/copilot-instructions.md`, `.cursorrules`, `GEMINI.md` ou `.windsurfrules` escrito à mão (na seção "Imported instructions", ou "Instruções importadas" num harness em português) e regenera esses arquivos como adaptadores. A partir daí, faça as suas edições no `AGENTS.md`. Se o `AGENTS.md` já existe, ele é mantido como está e os adaptadores escritos à mão não são tocados.
 
 ## Comandos
 

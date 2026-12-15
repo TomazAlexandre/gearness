@@ -3,6 +3,7 @@ import { ADAPTERS, detectAgents, GENERATED_MARK, sync } from "./adapters.js";
 import { type AgentId, CONFIG_FILE, DEFAULT_AGENTS, defaultConfig, type HarnessConfig, serializeConfig, type Stack } from "./config.js";
 import { detect, detectWorkspaces } from "./detect.js";
 import { agentsMd, architectureMd, conventionsMd, RATCHET_FILE, ratchetYaml, statusMd, WORKFLOW_FILE, workflowYml } from "./templates.js";
+import type { Language } from "./i18n.js";
 import { exists, expandDirGlobs, readFile, writeFile } from "./util.js";
 
 export interface InitOptions {
@@ -17,6 +18,8 @@ export interface InitOptions {
   workspaces?: boolean;
   /** Set when scaffolding a workspace inside a monorepo. */
   nested?: boolean;
+  /** Language of the files created (and recorded in harness.yaml). Default: English, and nothing is recorded. */
+  language?: Language;
 }
 
 export interface FileAction {
@@ -56,7 +59,9 @@ export function init(cwd: string, opts: InitOptions = {}): InitResult {
     commands: d.commands,
     agents,
     workspaces: wsGlobs,
+    ...(opts.language && opts.language !== "en" ? { language: opts.language } : {}),
   });
+  const lang: Language = config.language ?? "en";
 
   const files: FileAction[] = [];
   const put = (rel: string, content: string) => {
@@ -81,13 +86,13 @@ export function init(cwd: string, opts: InitOptions = {}): InitResult {
   put(CONFIG_FILE, serializeConfig(config));
   put(config.context.entry, agentsMd(config, imported, wsDirs));
   const [arch, conv] = config.context.docs;
-  if (arch) put(arch, architectureMd(config.project.name));
+  if (arch) put(arch, architectureMd(config.project.name, lang));
   if (conv) put(conv, conventionsMd(config));
-  if (config.context.status) put(config.context.status, statusMd());
-  put(RATCHET_FILE, ratchetYaml());
+  if (config.context.status) put(config.context.status, statusMd(lang));
+  put(RATCHET_FILE, ratchetYaml(lang));
   // Local-only data (violation log for `gearness learn`) stays out of git.
   put(".harness/.gitignore", "telemetry/\n");
-  if (opts.ci !== false && !opts.nested) put(WORKFLOW_FILE, workflowYml());
+  if (opts.ci !== false && !opts.nested) put(WORKFLOW_FILE, workflowYml(lang));
 
   const adapterFiles = new Set(config.agents.map((a) => ADAPTERS[a].file).filter((f): f is string => !!f));
   if (!opts.dryRun) {
@@ -108,7 +113,7 @@ export function init(cwd: string, opts: InitOptions = {}): InitResult {
       files.push({ file: `${ws}/${CONFIG_FILE}`, action: "kept" });
       continue;
     }
-    const r = init(path.join(cwd, ws), { agents: opts.agents, force: opts.force, dryRun: opts.dryRun, nested: true, ci: false });
+    const r = init(path.join(cwd, ws), { agents: opts.agents, force: opts.force, dryRun: opts.dryRun, nested: true, ci: false, language: opts.language });
     files.push(...r.files.map((f) => ({ ...f, file: `${ws}/${f.file}` })));
     d.notes.push(...r.notes.map((n) => `${ws}: ${n}`));
   }

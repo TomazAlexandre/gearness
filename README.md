@@ -74,7 +74,7 @@ npx gearness install    # Claude Code hook + pre-commit + MCP server, so agents 
 npx gearness boundaries suggest --write   # lock in the architecture you already have
 ```
 
-Requires Node.js 22+ on Linux, macOS or Windows. Detects Node, Python, Go, Java, Rust and .NET projects,
+Requires Node.js 22+ on Linux, macOS or Windows. Speaks English and Brazilian Portuguese (`--lang pt-BR`, see [configuration](docs/configuration.md#language)). Detects Node, Python, Go, Java, Rust and .NET projects,
 plus Makefile, justfile and Taskfile targets. Monorepo? `npx gearness init --workspaces`.
 
 ## What `init` creates

@@ -1,5 +1,6 @@
 import path from "node:path";
 import YAML from "yaml";
+import { type Language, LANGUAGES, normalizeLanguage } from "./i18n.js";
 import { REPO_URL, SCHEMA_URL } from "./meta.js";
 import { readFile } from "./util.js";
 
@@ -32,6 +33,8 @@ export interface EvalConfig {
 export interface HarnessConfig {
   version: 1;
   project: { name: string; description?: string };
+  /** Language of the files `init` creates and of the messages people and agents read (default English). */
+  language?: Language;
   stack: Stack;
   /** Named commands an agent uses to verify work, e.g. test, lint, build. */
   commands: Record<string, string>;
@@ -66,6 +69,7 @@ export function defaultConfig(partial: Partial2<HarnessConfig> & { project: { na
   return {
     version: 1,
     project: { name: partial.project.name, ...(partial.project.description ? { description: partial.project.description } : {}) },
+    ...(partial.language ? { language: partial.language as Language } : {}),
     stack: (partial.stack as Stack) ?? "generic",
     commands: (partial.commands as Record<string, string>) ?? {},
     agents: (partial.agents as AgentId[]) ?? [...DEFAULT_AGENTS],
@@ -109,6 +113,7 @@ export function parseConfig(text: string): LoadResult {
   if (raw.version !== 1) errors.push("`version` must be 1");
   const project = raw.project;
   if (!isObj(project) || typeof project.name !== "string" || !project.name.trim()) errors.push("`project.name` is required");
+  if (raw.language !== undefined && !normalizeLanguage(raw.language)) errors.push(`\`language\` must be ${LANGUAGES.join(" or ")}`);
   if (raw.stack !== undefined && !STACKS.includes(raw.stack as Stack)) errors.push(`\`stack\` must be one of: ${STACKS.join(", ")}`);
   if (raw.commands !== undefined) {
     if (!isObj(raw.commands)) errors.push("`commands` must be a mapping of name -> shell command");
@@ -166,6 +171,7 @@ export function parseConfig(text: string): LoadResult {
   const c = (ctx ?? {}) as Partial<HarnessConfig["context"]>;
   const config = defaultConfig({
     project: { name: p.name, description: p.description },
+    language: normalizeLanguage(raw.language),
     stack: (raw.stack as Stack) ?? "generic",
     commands: (raw.commands as Record<string, string>) ?? {},
     agents: (raw.agents as AgentId[]) ?? [...DEFAULT_AGENTS],
@@ -199,15 +205,17 @@ export function loadConfig(cwd: string): LoadResult {
 }
 
 export function serializeConfig(config: HarnessConfig): string {
+  const pt = config.language === "pt-BR";
   const header = [
     `# yaml-language-server: $schema=${SCHEMA_URL}`,
-    "# harness.yaml - declarative description of this repository's agent harness.",
-    `# Managed by gearness (${REPO_URL}). Docs: ${REPO_URL}/blob/main/docs/configuration.md`,
+    pt ? "# harness.yaml - descrição declarativa do harness de agentes deste repositório." : "# harness.yaml - declarative description of this repository's agent harness.",
+    pt ? `# Mantido pelo gearness (${REPO_URL}). Docs: ${REPO_URL}/blob/main/docs/configuration.md` : `# Managed by gearness (${REPO_URL}). Docs: ${REPO_URL}/blob/main/docs/configuration.md`,
     "",
   ].join("\n");
   const body: Record<string, unknown> = {
     version: 1,
     project: config.project,
+    ...(config.language ? { language: config.language } : {}),
     stack: config.stack,
     commands: config.commands,
     context: config.context,
@@ -222,10 +230,10 @@ export function serializeConfig(config: HarnessConfig): string {
   const tail = config.boundaries.length
     ? YAML.stringify({ boundaries: config.boundaries }, { lineWidth: 0 })
     : [
-        "# Architecture boundaries, checked against real imports by `gearness lint`. Example:",
+        pt ? "# Fronteiras de arquitetura, checadas nos imports reais pelo `gearness lint`. Exemplo:" : "# Architecture boundaries, checked against real imports by `gearness lint`. Example:",
         "#   - from: \"src/ui/**\"",
         "#     deny: [\"src/db/**\"]",
-        "#     message: UI goes through services, never straight to the database",
+        pt ? "#     message: a UI passa pelos services, nunca direto pelo banco de dados" : "#     message: UI goes through services, never straight to the database",
         "boundaries: []",
         "",
       ].join("\n");
