@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { HarnessConfig } from "./config.js";
 import type { Language } from "./i18n.js";
-import { PACKAGE, REPO_URL } from "./meta.js";
+import { MAJOR, PACKAGE, REPO_URL } from "./meta.js";
 import { posix } from "./util.js";
 
 export const PLACEHOLDER = "TODO(gearness)";
@@ -196,17 +196,17 @@ jobs:
         with:
           node-version: 24
       - name: ${step("Lint harness (inline PR annotations)", "Lint do harness (anotações no PR)")}
-        run: npx --yes ${PACKAGE}@0 lint --format github
+        run: npx --yes ${PACKAGE}@${MAJOR} lint --format github
       - name: ${step("Harness score gate", "Gate da nota do harness")}
-        run: npx --yes ${PACKAGE}@0 doctor --ci
+        run: npx --yes ${PACKAGE}@${MAJOR} doctor --ci
       - name: ${step("Harness must not regress vs the base branch", "O harness não pode piorar em relação à branch base")}
         if: github.event_name == 'pull_request'
-        run: npx --yes ${PACKAGE}@0 doctor --ci --no-regress --base "origin/$GITHUB_BASE_REF"
+        run: npx --yes ${PACKAGE}@${MAJOR} doctor --ci --no-regress --base "origin/$GITHUB_BASE_REF"
       - name: ${step("Harness report", "Relatório do harness")}
         if: always()
         run: |
           if [ -n "$GITHUB_BASE_REF" ]; then base="--base origin/$GITHUB_BASE_REF"; fi
-          npx --yes ${PACKAGE}@0 doctor --markdown $base >> "$GITHUB_STEP_SUMMARY"
+          npx --yes ${PACKAGE}@${MAJOR} doctor --markdown $base >> "$GITHUB_STEP_SUMMARY"
 `;
 }
 

@@ -6,8 +6,8 @@ Releases are automated with release-please and published to npm with provenance.
 
 1. Merge pull requests into `main` using Conventional Commit titles (`feat:`, `fix:`, `docs:`…).
 2. release-please opens (and keeps updating) a release PR with the version bump and CHANGELOG.
-3. Merging that PR tags the release, publishes `gearness` to npm and moves the floating major tag (`v0` today, `v1` from 1.0.0) used by
-   `uses: TomazAlexandre/gearness@v0` and `npx gearness@0`.
+3. Merging that PR tags the release, publishes `gearness` to npm and moves the floating major tag (`v1`) used by
+   `uses: TomazAlexandre/gearness@v1` and `npx gearness@1`. The `v0` tag stays on 0.9.1 for anyone still pinned to it.
 
 Requirements:
 - npm **trusted publishing** configured for the package (npmjs.com → `gearness` → Settings → Trusted publishing →
@@ -27,7 +27,10 @@ The road to 1.0 goes through release candidates published on the npm `next` dist
    release-please computes the next version from the candidate and may skip 1.0.0: if a release PR proposes a version
    you did not choose, do not merge it.
 4. The stable release is a commit with `Release-As: 1.0.0`. It is published as `latest` and creates the floating `v1`
-   tag. Then update `@v0` and `gearness@0` in README.md, README.pt-BR.md, this file and docs/eval.md.
+   tag. The squash-merge description box is easy to get wrong, so the reliable way is an empty commit on `main`:
+   `git commit --allow-empty -m "chore: release 1.0.0" -m "Release-As: 1.0.0"`.
+5. For a future major (2.0.0): bump `MAJOR` in `src/meta.ts` (the version written into hooks and the CI workflow that
+   `init` creates) and replace `@v1` / `gearness@1` in README.md, README.pt-BR.md, this file and docs/eval.md.
 
 Before merging a release PR, run locally:
 

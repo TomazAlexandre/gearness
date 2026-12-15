@@ -255,7 +255,7 @@ O `init` adiciona `.github/workflows/gearness.yml`. Ou use a action diretamente:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: TomazAlexandre/gearness@v0
+- uses: TomazAlexandre/gearness@v1
   with:
     min-score: 80   # opcional, substitui gates.minScore
 ```
@@ -328,6 +328,7 @@ raio-X de contexto e a nota.
 
 - Encontrou uma vulnerabilidade? Reporte em privado: veja [SECURITY.md](SECURITY.md).
 - O que o versionamento semântico cobre, o que é experimental e como as versões do Node.js são suportadas: veja [docs/STABILITY.md](docs/STABILITY.md).
+- Vindo da 0.x? Rode `npx gearness@1 install` uma vez: ele troca `gearness@0` por `gearness@1` nos hooks e nas entradas de MCP que ele mesmo criou. No workflow criado pelo `init`, troque `gearness@0` por `gearness@1` (e `@v0` por `@v1` na action).
 
 ## Contribuindo
 
