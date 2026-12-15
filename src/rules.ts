@@ -83,6 +83,8 @@ const COMMAND_START = /^(npm|pnpm|yarn|npx|bun|deno|make|just|task|cargo|go|pyte
 /** `PYTHONPATH=src python -m unittest` is still a command: leading VAR=value assignments do not count. */
 const withoutEnv = (c: string) => c.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/, "");
 const RULE_WORDS = /\b(never|always|must|must not|do not|don't|avoid|prefer|forbidden|required|only)\b/i;
+/** The same signal in Portuguese ("nunca", "sempre", "não edite"...). JS \b does not see accented letters, hence the lookarounds. */
+const RULE_WORDS_PT = /(?<![\p{L}])(nunca|sempre|deve|devem|não deve|não pode|não edite|não altere|evite|prefira|proibido|obrigatório|obrigatória|somente|apenas)(?![\p{L}])/iu;
 
 /** Signs of real project knowledge (out of 5) an entry file needs before context/placeholders gives it full credit. */
 export const MIN_SUBSTANCE = 3;
@@ -111,7 +113,7 @@ export function substanceSignals(text: string, exists: (rel: string) => boolean)
     { id: "structure", ok: headings >= 2, message: `${headings} section heading(s); organise it into at least 2 sections (commands, conventions, map...)` },
     { id: "commands", ok: hasCommand, message: "no runnable command (build, test, lint) in code; agents cannot verify their own work" },
     { id: "pointers", ok: realPaths.length >= 1, message: "no pointer to an existing file or folder; link the docs and code areas that matter (progressive disclosure)" },
-    { id: "rules", ok: prose.some((l) => RULE_WORDS.test(l)), message: "states no rule (never, always, must, avoid...); a harness exists to say what agents must and must not do" },
+    { id: "rules", ok: prose.some((l) => RULE_WORDS.test(l) || RULE_WORDS_PT.test(l)), message: "states no rule (never, always, must, avoid...); a harness exists to say what agents must and must not do" },
   ];
 }
 

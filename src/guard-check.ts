@@ -1,5 +1,6 @@
 import path from "node:path";
 import { loadConfig } from "./config.js";
+import { localize, msg } from "./i18n.js";
 import { canonical, classifyPath, findRoot, type PathVerdict } from "./guard.js";
 import { shellWrites } from "./shell-guard.js";
 
@@ -21,15 +22,15 @@ export interface GuardCheckResult {
 const fail = (message: string): GuardCheckResult => ({ stdout: "", stderr: `${message}\n`, code: 2 });
 
 export function runGuardCheck(cwd: string, files: string[], json: boolean, shell?: string): GuardCheckResult {
-  if (!files.length && !shell) return fail('usage: gearness guard check <path...> [--command "<shell command>"] [--json]');
+  if (!files.length && !shell) return fail(msg('usage: gearness guard check <path...> [--command "<shell command>"] [--json]'));
   const root = findRoot(cwd);
-  if (!root) return fail(`no harness.yaml found in ${cwd} or any parent folder`);
+  if (!root) return fail(msg("no harness.yaml found in {dir} or any parent folder", { dir: cwd }));
   const { config, errors } = loadConfig(root);
-  if (!config) return fail((errors ?? []).map((e) => `harness.yaml: ${e}`).join("\n") || "harness.yaml could not be loaded");
+  if (!config) return fail((errors ?? []).map((e) => `harness.yaml: ${localize(e)}`).join("\n") || msg("harness.yaml could not be loaded"));
 
   const realRoot = canonical(root);
   const written = shell ? shellWrites(shell, cwd) : [];
-  if (!files.length && !written.length) return { stdout: "No file writes detected in that command.\n", stderr: "", code: 0 };
+  if (!files.length && !written.length) return { stdout: `${msg("No file writes detected in that command.")}\n`, stderr: "", code: 0 };
   const inputs = [...files, ...written.map((abs) => path.relative(cwd, abs) || ".")];
   const results: { input: string; verdict: PathVerdict }[] = inputs.map((input) => ({
     input,
@@ -49,10 +50,10 @@ export function runGuardCheck(cwd: string, files: string[], json: boolean, shell
   const width = Math.max(...results.map((r) => r.input.length));
   const lines = results.map(({ input, verdict }) => {
     const name = input.padEnd(width);
-    if (verdict.status === "protected") return `BLOCKED  ${name}  matches protected glob "${verdict.glob}"`;
-    if (verdict.status === "outside") return `outside  ${name}  not inside the repository, the guard ignores it`;
-    return `allowed  ${name}`.trimEnd();
+    if (verdict.status === "protected") return msg('BLOCKED  {name}  matches protected glob "{glob}"', { name, glob: verdict.glob });
+    if (verdict.status === "outside") return msg("outside  {name}  not inside the repository, the guard ignores it", { name });
+    return msg("allowed  {name}", { name }).trimEnd();
   });
-  if (!config.protected.length) lines.push("", "No `protected` globs in harness.yaml: the guard refuses nothing.");
+  if (!config.protected.length) lines.push("", msg("No `protected` globs in harness.yaml: the guard refuses nothing."));
   return { stdout: `${lines.join("\n")}\n`, stderr: "", code };
 }

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { loadConfig, type HarnessConfig } from "./config.js";
+import { languageFor, msgIn } from "./i18n.js";
 import { shellWrites } from "./shell-guard.js";
 import { matchesGlob } from "./util.js";
 
@@ -154,7 +155,12 @@ export function guardDecision(root: string, config: HarnessConfig, payload: unkn
   const globs = [...new Set(blocked.map((b) => b.glob))].join(", ");
   const many = blocked.length > 1;
   // Only paths and globs, never any content from the edit: Codex can echo a denial's context into the visible transcript.
-  const reason = `gearness: ${files.join(", ")}${blocked.length > 5 ? " and more" : ""} ${many ? "are" : "is"} protected by harness.yaml (protected: ${globs}). Do not edit ${many ? "them" : "it"}: change the source it comes from, or ask the user to update \`protected\` if this really has to change.`;
+  // In the harness's language (or the one forced for this run): the agent and the person both read it.
+  const lang = languageFor(config);
+  const list = `${files.join(", ")}${blocked.length > 5 ? msgIn(lang, " and more") : ""}`;
+  const reason = many
+    ? msgIn(lang, "gearness: {files} are protected by harness.yaml (protected: {globs}). Do not edit them: change the source it comes from, or ask the user to update `protected` if this really has to change.", { files: list, globs })
+    : msgIn(lang, "gearness: {files} is protected by harness.yaml (protected: {globs}). Do not edit it: change the source it comes from, or ask the user to update `protected` if this really has to change.", { files: list, globs });
   return { allow: false, reason, blocked };
 }
 

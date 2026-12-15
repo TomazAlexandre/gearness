@@ -276,7 +276,8 @@ describe("json schema", () => {
     assert.equal(validate({ version: 1, project: { name: "x" }, agents: ["vim"] }), false);
     assert.equal(validate({ version: 1, project: { name: "x" }, boundaries: [{ from: "a" }] }), false);
     const schemaKeys = Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, "schema/harness.schema.json"), "utf8")).properties).sort();
-    assert.deepEqual(schemaKeys, Object.keys(defaultConfig({ project: { name: "x" } })).sort());
+    // `language` is optional: present only when set, so ask for it to compare every key.
+    assert.deepEqual(schemaKeys, Object.keys(defaultConfig({ project: { name: "x" }, language: "pt-BR" })).sort());
   });
 });
 

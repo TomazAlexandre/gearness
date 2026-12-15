@@ -12,6 +12,7 @@ validation from the JSON Schema referenced on the first line that `gearness init
 | `version` | `1` | - | Schema version. Required. |
 | `project.name` | string | - | Required. Shown in reports and generated files. |
 | `project.description` | string | - | One paragraph used in the scaffolded `AGENTS.md`. |
+| `language` | `en \| pt-BR` | `en` | Language of the files `init` creates and of what people and agents read: CLI output, diagnostics, hook feedback, guard denials. `--lang` or `GEARNESS_LANG` override it for one run. Machine output (`--json`, SARIF, GitHub annotations) and rule ids stay in English. See [Language](#language). |
 | `stack` | `node \| python \| go \| java \| rust \| dotnet \| generic` | detected | Informational; used by presets. |
 | `commands` | map name → shell command | detected | How agents verify work. `test` and `lint`/`typecheck` are expected. Commands using `npm/pnpm/yarn/bun run`, `make`, `just` or `task` are checked against their files. |
 | `context.entry` | path | `AGENTS.md` | Single source of truth for agent instructions. |
@@ -29,6 +30,23 @@ validation from the JSON Schema referenced on the first line that `gearness init
 | `eval.agent` | preset or command | `claude` | Agent used by `gearness eval`. See [eval.md](eval.md). |
 | `eval.tasks` | path | `.harness/evals` | Directory of eval task files. |
 | `eval.timeoutSeconds` | number | `900` | Default timeout per agent run and per check. |
+
+## Language
+
+```bash
+npx gearness init --lang pt-BR      # files and messages in Brazilian Portuguese; records `language: pt-BR`
+GEARNESS_LANG=en npx gearness doctor   # one run in English, whatever harness.yaml says
+```
+
+In an interactive terminal on a system set to Portuguese, `gearness init` asks which language to use. It never asks
+in CI or when output is piped. Order of precedence: `--lang`, then `GEARNESS_LANG`, then `language:` in
+`harness.yaml`, then English.
+
+What changes: the files `init` and `eval new` create, everything the CLI prints for people, the feedback the Claude
+Code hook sends back, and the reason the guard gives an agent. What never changes: `--json`, SARIF, GitHub
+annotations, rule ids, exit codes and the `TODO(gearness)` and learned-rules markers. A harness scores the same in
+both languages, and Portuguese rule words (`nunca`, `sempre`, `evite`…) count as stated rules.
+Messages from custom rules are shown as their authors wrote them.
 
 ## Boundaries
 
