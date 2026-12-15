@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import type { HarnessConfig } from "./config.js";
-import { PACKAGE } from "./meta.js";
+import { MAJOR, PACKAGE } from "./meta.js";
 import { parseJsonc, readFile, writeFile } from "./util.js";
 
 export const INTEGRATIONS = ["claude", "git", "mcp", "cursor", "codex"] as const;
@@ -33,7 +33,7 @@ export function defaultCommand(cwd: string): string {
       /* fall through */
     }
   }
-  return `npx --yes ${PACKAGE}@0`;
+  return `npx --yes ${PACKAGE}@${MAJOR}`;
 }
 
 const splitCommand = (cmd: string) => {

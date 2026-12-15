@@ -54,11 +54,11 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - run: npm install -g @anthropic-ai/claude-code
-      - run: npx --yes gearness@0 eval --runs 3 --parallel 3 --min-pass-rate 0.7
+      - run: npx --yes gearness@1 eval --runs 3 --parallel 3 --min-pass-rate 0.7
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - if: always()
-        run: npx --yes gearness@0 eval report --markdown >> "$GITHUB_STEP_SUMMARY"
+        run: npx --yes gearness@1 eval report --markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 ## How it works

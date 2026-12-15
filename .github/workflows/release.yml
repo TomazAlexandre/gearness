@@ -1,9 +1,9 @@
 # Conventional commits on main → release-please opens a release PR (version bump + CHANGELOG).
 # Publishing uses npm trusted publishing (OIDC): no npm token is stored anywhere. npm verifies that the publish comes
 # from this repository and this workflow file (configured once on npmjs.com → package settings → Trusted publishing).
-# Versions come from .release-please-manifest.json + release-please-config.json (0.x line: feat → minor).
-# Merging it tags the release, publishes to npm with provenance and moves the floating v0 tag
-# used by `uses: TomazAlexandre/gearness@v0` and `npx gearness@0`.
+# Versions come from .release-please-manifest.json + release-please-config.json (from 1.0.0: fix → patch, feat → minor).
+# Merging it tags the release, publishes to npm with provenance and moves the floating major tag (v1)
+# used by `uses: TomazAlexandre/gearness@v1` and `npx gearness@1`.
 # Pre-releases (a version with a hyphen, e.g. 1.0.0-rc.1, set with a `Release-As:` commit footer) are published on the
 # "next" dist-tag and do not move the floating tag, so `latest` and `@v1` stay on the stable release.
 name: release

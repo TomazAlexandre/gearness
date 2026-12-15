@@ -253,7 +253,7 @@ knowledge isn't yet. See [docs/rules.md](docs/rules.md) for every rule and [docs
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: TomazAlexandre/gearness@v0
+- uses: TomazAlexandre/gearness@v1
   with:
     min-score: 80   # optional, overrides gates.minScore
 ```
@@ -325,6 +325,7 @@ the context X-ray and the score.
 
 - Found a vulnerability? Please report it privately: see [SECURITY.md](SECURITY.md).
 - What semantic versioning covers, what is experimental and how Node.js versions are supported: see [docs/STABILITY.md](docs/STABILITY.md).
+- Coming from 0.x? Run `npx gearness@1 install` once: it moves the hooks and MCP entries it wrote from `gearness@0` to `gearness@1`. In a workflow created by `init`, replace `gearness@0` with `gearness@1` (and `@v0` with `@v1` for the action).
 
 ## Contributing
 
