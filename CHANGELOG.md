@@ -2,6 +2,13 @@
 
 
 
+## [1.1.0](https://github.com/TomazAlexandre/gearness/compare/v1.0.0...v1.1.0) (2026-12-15)
+
+
+### Features
+
+* end-of-turn check for protected files and git commands in the shell guard ([#50](https://github.com/TomazAlexandre/gearness/issues/50)) ([bad0ff7](https://github.com/TomazAlexandre/gearness/commit/bad0ff786d86ab3038c521e86d4861dab7640efd))
+
 ## [1.0.0](https://github.com/TomazAlexandre/gearness/compare/v1.0.0-rc.2...v1.0.0) (2026-12-15)
 
 
