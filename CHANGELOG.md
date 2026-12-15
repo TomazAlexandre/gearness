@@ -2,6 +2,18 @@
 
 
 
+## [1.0.0-rc.2](https://github.com/TomazAlexandre/gearness/compare/v1.0.0-rc.1...v1.0.0-rc.2) (2026-12-15)
+
+
+### Features
+
+* Brazilian Portuguese (init --lang pt-BR, GEARNESS_LANG, language in harness.yaml) ([#44](https://github.com/TomazAlexandre/gearness/issues/44)) ([c78da5a](https://github.com/TomazAlexandre/gearness/commit/c78da5a24e429f37e0d6ffb85972a3bb938708aa))
+
+
+### Miscellaneous Chores
+
+* release 1.0.0-rc.2 ([019e37d](https://github.com/TomazAlexandre/gearness/commit/019e37d8f34de88e75bc8f9eb8a5789cd8b5cc85))
+
 ## [1.0.0-rc.1](https://github.com/TomazAlexandre/gearness/compare/v0.9.1...v1.0.0-rc.1) (2026-12-14)
 
 
