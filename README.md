@@ -243,7 +243,7 @@ Drop a file in `.harness/rules/` or share rules as an npm package - see [docs/pl
 
 ## Scoring
 
-Twenty-two rules across six pillars - **context**, **verification**, **architecture**, **agent tooling**, **safety** and
+Twenty-four rules across six pillars - **context**, **verification**, **architecture**, **agent tooling**, **safety** and
 **feedback loop** - each worth points. A freshly scaffolded harness scores around 75: the structure is there, the
 knowledge isn't yet. See [docs/rules.md](docs/rules.md) for every rule and [docs/principles.md](docs/principles.md) for the reasoning.
 

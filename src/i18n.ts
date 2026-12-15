@@ -407,6 +407,16 @@ const PT_TEXT: Record<string, string> = {
   "repository-wide": "o repositório inteiro",
   "rules folder": "pasta de regras",
   "linked from the entry file": "citado no arquivo de entrada",
+  // lockfile.ts
+  "CI installs dependencies with `npm install`": "o CI instala as dependências com `npm install`",
+  "use `npm ci`: it installs exactly what the lockfile says and fails when the lockfile and package.json disagree":
+    "use `npm ci`: ele instala exatamente o que o lockfile diz e falha quando o lockfile e o package.json não batem",
+  "use https: over http anyone on the network can swap the package; regenerate the lockfile from an https registry":
+    "use https: por http qualquer um na rede pode trocar o pacote; gere o lockfile de novo a partir de um registry https",
+  "if this registry is yours, add it to the project's .npmrc (registry= or @scope:registry=); otherwise the lockfile may have been edited to fetch code from somewhere else":
+    "se esse registry é de vocês, coloque-o no .npmrc do projeto (registry= ou @escopo:registry=); senão, o lockfile pode ter sido editado para baixar código de outro lugar",
+  "git sources are pinned to a commit, not checked against a registry; prefer a published version when there is one":
+    "fontes git ficam presas a um commit, sem conferência de um registry; prefira uma versão publicada quando houver",
   "agents must not change it: if an agent did, undo the change; if a person regenerated it on purpose, go ahead":
     "os agentes não podem alterá-lo: se foi um agente, desfaça a mudança; se uma pessoa o regenerou de propósito, pode seguir",
   // learn: what agents keep getting wrong, and the rule that teaches it
@@ -433,6 +443,9 @@ const where = (w: string) => (w ? ` em ${w}` : "");
 
 /** Messages with values inside, tried in order (more specific first). */
 const PT_PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  [/^(\d+) package\(s\) resolved over plain http from (.+)$/, (n, h) => `${n} pacote(s) baixado(s) por http sem criptografia de ${h}`],
+  [/^(\d+) package\(s\) resolved from (.+), which is not an allowed registry$/, (n, h) => `${n} pacote(s) baixado(s) de ${h}, que não é um registry permitido`],
+  [/^(\d+) package\(s\) resolved from git instead of a registry \(first: (.+)\)$/, (n, u) => `${n} pacote(s) vindo(s) do git em vez de um registry (primeiro: ${u})`],
   [/^protected file in the commit \(protected: (.+)\)$/, (g) => `arquivo protegido no commit (protected: ${g})`],
   [/^entry file (.+) not found$/, (f) => `arquivo de entrada ${f} não encontrado`],
   [/^anchor #(.+) not found in (.+)$/, (a, f) => `âncora #${a} não encontrada em ${f}`],
@@ -533,5 +546,9 @@ const RULE_PT: Record<string, string> = {
   "architecture/boundaries": "As fronteiras de arquitetura declaradas valem nos imports reais (TS/JS, Python, Go). Fronteiras mecânicas impedem os agentes de pegar atalhos entre camadas.",
   "context/workspaces": "Num monorepo, todo workspace declarado tem o próprio harness e é citado no arquivo de entrada da raiz.",
   "feedback/agent-loop": "As checagens do harness rodam enquanto o agente trabalha (hook do Claude Code) ou antes de cada commit (hook do git), não só no CI.",
+  "safety/lockfile-sources":
+    "Todo pacote do lockfile vem por https de um registry permitido (npm, o espelho do yarn, ou um citado no .npmrc ou no .yarnrc.yml do projeto). Um lockfile editado à mão pode apontar uma dependência para qualquer URL.",
+  "safety/ci-installs-from-lockfile":
+    "Com um package-lock.json, o CI instala as dependências com `npm ci`, que falha quando o lockfile não bate com o package.json, e não com `npm install`, que o reescreve.",
   "feedback/evals-defined": "Existem tarefas de eval, para o time medir se as mudanças no harness realmente ajudam os agentes (`gearness eval`).",
 };

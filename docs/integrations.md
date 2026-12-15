@@ -91,7 +91,10 @@ print a denial the same way and print nothing to allow, because Codex rejects an
 
 `gearness check --staged` checks the staged files before each commit, for humans and agents alike. A protected file in
 the commit gets a warning (`guard/protected`), not an error: a person may regenerate a generated file on purpose, and a
-lockfile staged together with its manifest gets nothing. gearness writes to
+lockfile staged together with its manifest gets nothing. A lockfile in the commit is also read: a package resolved over
+http or from a registry the project does not allow (`safety/lockfile-sources`) blocks the commit, which covers a lockfile
+and package.json edited together by hand. In CI, `npm ci` then fails when the two do not match
+(`safety/ci-installs-from-lockfile` warns when CI uses `npm install` instead). gearness writes to
 `.husky/pre-commit` when the repository uses husky, prints a snippet for `lefthook.yml` or `.pre-commit-config.yaml`
 when those exist, and otherwise installs a plain `.git/hooks/pre-commit` (appending to an existing one).
 

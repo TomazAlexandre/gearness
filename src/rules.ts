@@ -5,6 +5,7 @@ import { CONFIG_FILE, type HarnessConfig } from "./config.js";
 import { commandEnv, commandProblems, docCommands } from "./commands.js";
 import { checkBoundaries } from "./imports.js";
 import { hasLoopFeedback } from "./install.js";
+import { ciNpmInstalls, LOCKFILE_NAMES, lockfileProblems } from "./lockfile.js";
 import { loadRatchet } from "./ratchet.js";
 import { PLACEHOLDER, RATCHET_FILE } from "./templates.js";
 import { expandDirGlobs, gitIgnored, headingAnchors, renameResolver, isExternal, lastModified, lineOf, listFiles, markdownLinks, matchesGlob, readFile } from "./util.js";
@@ -433,25 +434,40 @@ export const RULES: Rule[] = [
     },
   },
   {
+    id: "safety/lockfile-sources",
+    pillar: "safety",
+    weight: 5,
+    severity: "error",
+    description: "Every package in the lockfile is resolved over https from an allowed registry (npm, the yarn mirror, or one named in the project's .npmrc or .yarnrc.yml). A lockfile edited by hand can point a dependency at any URL.",
+    check: ({ cwd, exists }) => LOCKFILE_NAMES.filter((f) => exists(f)).flatMap((f) => lockfileProblems(cwd, f)),
+  },
+  {
+    id: "safety/ci-installs-from-lockfile",
+    pillar: "safety",
+    weight: 3,
+    severity: "warn",
+    description: "With a package-lock.json, CI installs dependencies with `npm ci`, which fails when the lockfile does not match package.json, instead of `npm install`, which rewrites it.",
+    check: ({ cwd, exists }) => {
+      if (!exists("package-lock.json") && !exists("npm-shrinkwrap.json")) return [];
+      const out: Finding[] = [];
+      for (const f of ciFiles(cwd)) {
+        const text = readFile(f);
+        if (text === null) continue;
+        const rel = path.relative(cwd, f).split(path.sep).join("/");
+        for (const line of ciNpmInstalls(text))
+          out.push({ message: "CI installs dependencies with `npm install`", file: rel, line, hint: "use `npm ci`: it installs exactly what the lockfile says and fails when the lockfile and package.json disagree" });
+      }
+      return out;
+    },
+  },
+  {
     id: "feedback/ci-gate",
     pillar: "feedback",
     weight: 8,
     severity: "warn",
     description: "CI runs the project's checks or the harness gate on every change, so agent output is verified mechanically.",
     check: ({ cwd, config }) => {
-      // CI usually lives at the repository root, so look upward from workspaces until the git root.
-      const dirs: string[] = [];
-      for (let d = path.resolve(cwd), i = 0; i < 8; i++) {
-        dirs.push(d);
-        if (fs.existsSync(path.join(d, ".git")) || path.dirname(d) === d) break;
-        d = path.dirname(d);
-      }
-      const files: string[] = [];
-      for (const d of dirs) {
-        const wf = path.join(d, ".github/workflows");
-        if (fs.existsSync(wf)) for (const f of fs.readdirSync(wf)) if (/\.ya?ml$/.test(f)) files.push(path.join(wf, f));
-        for (const f of [".gitlab-ci.yml", "azure-pipelines.yml", "bitbucket-pipelines.yml", ".circleci/config.yml", "Jenkinsfile"]) files.push(path.join(d, f));
-      }
+      const files = ciFiles(cwd);
       const needles = ["gearness", ...Object.values(config.commands).filter((c) => c !== config.commands.install)];
       const covered = files.some((f) => {
         const t = readFile(f);
@@ -554,6 +570,24 @@ export const RULES: Rule[] = [
     },
   },
 ];
+
+/** CI configuration files: GitHub workflows and the usual single-file CIs, looked up from `cwd` to the git root. */
+export function ciFiles(cwd: string): string[] {
+  // CI usually lives at the repository root, so look upward from workspaces until the git root.
+  const dirs: string[] = [];
+  for (let d = path.resolve(cwd), i = 0; i < 8; i++) {
+    dirs.push(d);
+    if (fs.existsSync(path.join(d, ".git")) || path.dirname(d) === d) break;
+    d = path.dirname(d);
+  }
+  const files: string[] = [];
+  for (const d of dirs) {
+    const wf = path.join(d, ".github/workflows");
+    if (fs.existsSync(wf)) for (const f of fs.readdirSync(wf)) if (/\.ya?ml$/.test(f)) files.push(path.join(wf, f));
+    for (const f of [".gitlab-ci.yml", "azure-pipelines.yml", "bitbucket-pipelines.yml", ".circleci/config.yml", "Jenkinsfile"]) files.push(path.join(d, f));
+  }
+  return files;
+}
 
 export interface RuleRun {
   rule: Rule;

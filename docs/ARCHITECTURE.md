@@ -33,6 +33,7 @@ No network access, no LLM calls: every command is deterministic so it can run in
 | `src/xray.ts` | Context X-ray: what each agent tool loads for a path | `config` (types), `util` |
 | `src/learn.ts` | Local violation log and recurring-mistake detection → learned rules | `eval`, `ratchet`, `util` |
 | `src/compare.ts` | Evaluates the harness at a git ref in a worktree and diffs findings | `score`, `config` |
+| `src/lockfile.ts` | Lockfile sources (https, allowed registries from .npmrc/.yarnrc.yml) and `npm install` in CI, for the safety rules and the pre-commit check | `rules` (types) |
 | `src/fix.ts` | Applies safe fixes attached to diagnostics (`lint --fix`) | `util` |
 | `src/test/` | `node:test` suites, one temp repo per test | anything |
 
