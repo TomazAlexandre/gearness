@@ -26,4 +26,6 @@ missing is a working run of a real agent (see blockers).
 - Score: capped at 39 without an entry file; `context/entry-substance`; `context/placeholders` needs 3 of 5 signs of content.
 - `gearness badge --write/--check`, MCP tool hints, version read from package.json, command detection with env prefixes.
 - Study kit: protocol, runner, validation gate, volunteer mode (`mine.mjs`, `batch.mjs`), AGENTS.md survey of 112 repositories.
-- `protected` paths and `gearness guard` for Claude Code, plus experimental Cursor and Codex hooks. 180 tests passing.
+- `protected` paths and `gearness guard` for Claude Code, plus experimental Cursor and Codex hooks.
+- 1.0: stable release, Brazilian Portuguese. 1.1: end-of-turn check (Stop hook) and git commands in the shell guard.
+- 1.2 (in review): `safety/lockfile-sources` (https + allowed registry, also on commit) and `safety/ci-installs-from-lockfile`.

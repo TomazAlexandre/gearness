@@ -244,7 +244,7 @@ Coloque um arquivo em `.harness/rules/` ou compartilhe regras como pacote npm - 
 
 ## Pontuação
 
-Vinte e duas regras em seis pilares - **contexto**, **verificação**, **arquitetura**, **ferramentas de agente**,
+Vinte e quatro regras em seis pilares - **contexto**, **verificação**, **arquitetura**, **ferramentas de agente**,
 **segurança** e **ciclo de feedback** - cada uma valendo pontos. Um harness recém-criado tira cerca de 75: a estrutura
 existe, o conhecimento ainda não. Veja [docs/rules.md](docs/rules.md) para todas as regras e
 [docs/principles.md](docs/principles.md) para o raciocínio por trás delas.

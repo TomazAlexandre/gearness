@@ -5,6 +5,7 @@ import { CONFIG_FILE, type HarnessConfig, loadConfig } from "./config.js";
 import { protectedMatch } from "./guard.js";
 import { checkBoundaries } from "./imports.js";
 import { contextFiles, type Diagnostic, RULES, runRules, SECRET_PATTERNS } from "./rules.js";
+import { LOCKFILE_NAMES, lockfileProblems } from "./lockfile.js";
 import { lockfileWithManifest } from "./turn-guard.js";
 import { localize, msg } from "./i18n.js";
 import { lineOf, posix, readFile } from "./util.js";
@@ -78,6 +79,10 @@ function checkGroup(root: string, config: HarnessConfig, rels: string[], opts: {
         });
     }
     rels = rels.filter((r) => fs.existsSync(path.join(root, r)));
+    // A lockfile in the commit: every package must come over https from an allowed registry.
+    for (const rel of rels)
+      if (LOCKFILE_NAMES.includes(path.posix.basename(rel)))
+        for (const f of lockfileProblems(root, rel)) diagnostics.push({ ...f, rule: "safety/lockfile-sources", severity: f.severity ?? "error" });
   }
   for (const v of checkBoundaries(root, config.boundaries, rels).violations)
     diagnostics.push({
