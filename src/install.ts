@@ -89,8 +89,9 @@ function combine(results: ReturnType<typeof upsertGroup>[]): "added" | "updated"
 
 /**
  * Claude Code hooks. PostToolUse: every edit is checked and violations are fed back to the agent (exit 2).
- * PreToolUse: refuses edits to `protected` paths; installed only while the harness protects something, so a project that
- * does not use the feature pays for no extra process per edit.
+ * PreToolUse: refuses edits to `protected` paths; UserPromptSubmit + Stop: catch a protected file changed by any other
+ * means during the turn. All three are installed only while the harness protects something, so a project that does not
+ * use the feature pays for no extra process.
  */
 function installClaude(cwd: string, cmd: string, remove: boolean, guard: boolean, shell = false): InstallAction {
   const rel = ".claude/settings.json";
@@ -99,7 +100,14 @@ function installClaude(cwd: string, cmd: string, remove: boolean, guard: boolean
   const hooks = (settings.hooks ?? {}) as Record<string, HookGroup[]>;
   const post: HookGroup = { matcher: "Edit|MultiEdit|Write", hooks: [{ type: "command", command: `${cmd} check --hook claude`, timeout: 60 }] };
   const pre: HookGroup = { matcher: shell ? "Edit|MultiEdit|Write|NotebookEdit|Bash|PowerShell" : "Edit|MultiEdit|Write|NotebookEdit", hooks: [{ type: "command", command: `${cmd} guard --host claude${shell ? " --shell" : ""}`, timeout: 30 }] };
-  const action = combine([upsertGroup(hooks, "PostToolUse", remove ? null : post), upsertGroup(hooks, "PreToolUse", remove || !guard ? null : pre)]);
+  // End-of-turn check of protected files (turn-guard.ts): snapshot when the user sends a message, compare when Claude stops.
+  const turn: HookGroup = { hooks: [{ type: "command", command: `${cmd} guard --host claude`, timeout: 30 }] };
+  const action = combine([
+    upsertGroup(hooks, "PostToolUse", remove ? null : post),
+    upsertGroup(hooks, "PreToolUse", remove || !guard ? null : pre),
+    upsertGroup(hooks, "UserPromptSubmit", remove || !guard ? null : turn),
+    upsertGroup(hooks, "Stop", remove || !guard ? null : turn),
+  ]);
   if (action === "unchanged") return { integration: "claude", file: rel, action };
   settings.hooks = hooks;
   if (!Object.keys(hooks).length) delete settings.hooks;

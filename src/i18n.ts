@@ -313,6 +313,11 @@ export const PT: Record<string, string> = {
   "gearness: {files} are protected by harness.yaml (protected: {globs}). Do not edit them: change the source it comes from, or ask the user to update `protected` if this really has to change.":
     "gearness: {files} são protegidos pelo harness.yaml (protected: {globs}). Não edite: altere a origem de onde eles vêm, ou peça ao usuário para atualizar `protected` se isso realmente precisar mudar.",
   " and more": " e outros",
+  // guard.ts: end-of-turn check (Claude Code Stop hook)
+  "gearness: {files} changed during this turn and is protected by harness.yaml (protected: {globs}). Undo that change (change the source it comes from instead), or, if the user asked for it, say so in your answer.":
+    "gearness: {files} mudou durante este turno e é protegido pelo harness.yaml (protected: {globs}). Desfaça essa mudança (altere a origem de onde ele vem), ou, se o usuário pediu, diga isso na sua resposta.",
+  "gearness: {files} changed during this turn and are protected by harness.yaml (protected: {globs}). Undo those changes (change the source they come from instead), or, if the user asked for them, say so in your answer.":
+    "gearness: {files} mudaram durante este turno e são protegidos pelo harness.yaml (protected: {globs}). Desfaça essas mudanças (altere a origem de onde eles vêm), ou, se o usuário pediu, diga isso na sua resposta.",
   // guard-check.ts
   'usage: gearness guard check <path...> [--command "<shell command>"] [--json]': 'uso: gearness guard check <caminho...> [--command "<comando de shell>"] [--json]',
   "no harness.yaml found in {dir} or any parent folder": "nenhum harness.yaml em {dir} nem nas pastas acima",
@@ -402,6 +407,8 @@ const PT_TEXT: Record<string, string> = {
   "repository-wide": "o repositório inteiro",
   "rules folder": "pasta de regras",
   "linked from the entry file": "citado no arquivo de entrada",
+  "agents must not change it: if an agent did, undo the change; if a person regenerated it on purpose, go ahead":
+    "os agentes não podem alterá-lo: se foi um agente, desfaça a mudança; se uma pessoa o regenerou de propósito, pode seguir",
   // learn: what agents keep getting wrong, and the rule that teaches it
   "hardcoded credentials": "credenciais escritas no código",
   "docs pointing to paths that do not exist": "docs apontando para caminhos que não existem",
@@ -426,6 +433,7 @@ const where = (w: string) => (w ? ` em ${w}` : "");
 
 /** Messages with values inside, tried in order (more specific first). */
 const PT_PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  [/^protected file in the commit \(protected: (.+)\)$/, (g) => `arquivo protegido no commit (protected: ${g})`],
   [/^entry file (.+) not found$/, (f) => `arquivo de entrada ${f} não encontrado`],
   [/^anchor #(.+) not found in (.+)$/, (a, f) => `âncora #${a} não encontrada em ${f}`],
   [/^(.+) not found - run `gearness init`$/, (f) => `${f} não encontrado - rode \`gearness init\``],

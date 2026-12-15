@@ -3,6 +3,7 @@ import path from "node:path";
 import { loadConfig, type HarnessConfig } from "./config.js";
 import { languageFor, msgIn } from "./i18n.js";
 import { shellWrites } from "./shell-guard.js";
+import { endTurn, startTurn } from "./turn-guard.js";
 import { matchesGlob } from "./util.js";
 
 /**
@@ -182,6 +183,38 @@ export function findRoot(start: string): string | null {
   }
 }
 
+/** The text an agent gets when a protected file changed during its turn (end-of-turn check). */
+export function turnReason(config: HarnessConfig, changed: { file: string; glob: string }[]): string {
+  const lang = languageFor(config);
+  const files = `${changed.slice(0, 5).map((c) => c.file).join(", ")}${changed.length > 5 ? msgIn(lang, " and more") : ""}`;
+  const globs = [...new Set(changed.map((c) => c.glob))].join(", ");
+  return changed.length > 1
+    ? msgIn(lang, "gearness: {files} changed during this turn and are protected by harness.yaml (protected: {globs}). Undo those changes (change the source they come from instead), or, if the user asked for them, say so in your answer.", { files, globs })
+    : msgIn(lang, "gearness: {files} changed during this turn and is protected by harness.yaml (protected: {globs}). Undo that change (change the source it comes from instead), or, if the user asked for it, say so in your answer.", { files, globs });
+}
+
+/**
+ * Claude Code turn hooks, on the same `gearness guard --host claude` command: UserPromptSubmit takes the snapshot of
+ * protected files, Stop compares. A Stop answer blocks once per turn: when Claude is already continuing because of a
+ * stop hook (`stop_hook_active`), it is let go, so a change the agent cannot or should not undo never loops.
+ */
+function turnHook(host: GuardHost, payload: Json, root: string, config: HarnessConfig): string | undefined {
+  const event = String(payload.hook_event_name ?? payload.hookEventName ?? "");
+  const session = typeof payload.session_id === "string" && payload.session_id ? payload.session_id : "default";
+  if (event === "UserPromptSubmit") {
+    startTurn(root, config, session);
+    return "";
+  }
+  if (event === "Stop") {
+    if (host !== "claude" || payload.stop_hook_active === true) return "";
+    const changed = endTurn(root, config, session);
+    return changed.length ? `${JSON.stringify({ decision: "block", reason: turnReason(config, changed) })}\n` : "";
+  }
+  // Any other hook (a guarded tool call): make sure the turn has a snapshot, even where UserPromptSubmit never ran.
+  startTurn(root, config, session, true);
+  return undefined;
+}
+
 /** Reads a hook payload and returns what to print. Never throws. */
 export function runGuard(host: GuardHost, input: string, cwd: string, opts: GuardOptions = {}): string {
   try {
@@ -189,6 +222,10 @@ export function runGuard(host: GuardHost, input: string, cwd: string, opts: Guar
     const hinted = isObj(payload) ? payload.cwd ?? (Array.isArray(payload.workspace_roots) ? payload.workspace_roots[0] : undefined) : undefined;
     const root = findRoot(typeof hinted === "string" && hinted ? hinted : cwd) ?? findRoot(cwd);
     const config = root ? loadConfig(root).config : undefined;
+    if (root && config && isObj(payload)) {
+      const answer = turnHook(host, payload, root, config);
+      if (answer !== undefined) return answer;
+    }
     return respond(host, root && config ? guardDecision(root, config, payload, opts) : ALLOW);
   } catch {
     return respond(host, ALLOW);

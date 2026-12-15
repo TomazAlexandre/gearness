@@ -30,7 +30,7 @@ Anything slated for removal is marked as deprecated in the changelog (and, for c
 
 | Host | Status | How it is checked |
 | --- | --- | --- |
-| Claude Code | **Verified in the real agent.** Headless run (`claude -p`, Claude Code 2.1.325, Windows, model haiku): a Write to a protected file, a Bash redirection into a protected folder and `sed -i` on a protected file are refused; a write to an unprotected file goes through. | `npm run e2e:claude` (manual: it needs an API key or a Claude login) |
+| Claude Code | **Verified in the real agent.** Headless run (`claude -p`, Claude Code 2.1.325, Windows, model haiku): a Write to a protected file, a Bash redirection into a protected folder and `sed -i` on a protected file are refused; a write to an unprotected file goes through. The end-of-turn check (`Stop` hook, a protected file written by a script) is a scenario of the same script, not yet confirmed in a real run. | `npm run e2e:claude` (manual: it needs an API key or a Claude login) |
 | Cursor | Experimental | Payload-level tests only. Not yet confirmed inside Cursor. Reports welcome: open an "Agent hook report" issue. |
 | Codex | Experimental | Payload-level tests only. A project hook runs only after the project is trusted and the hook is reviewed in `/hooks`. Reports welcome: open an "Agent hook report" issue. |
 

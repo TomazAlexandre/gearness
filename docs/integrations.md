@@ -33,7 +33,7 @@ The Claude Code hook above checks a file **after** the edit. `protected` in `har
 file and refuses the edit when the path is protected. The agent is told which path and which rule, and nothing else.
 
 ```bash
-gearness install                 # Claude Code: adds a PreToolUse guard while `protected` is not empty
+gearness install                 # Claude Code: adds the PreToolUse guard and the end-of-turn check while `protected` is not empty
 gearness install --only cursor   # Cursor (experimental): .cursor/hooks.json
 gearness install --only codex    # Codex (experimental): .codex/hooks.json
 ```
@@ -43,19 +43,39 @@ removed when it is empty, so a project that does not use the feature pays for no
 
 | Agent | Hook | Status |
 |---|---|---|
-| Claude Code | `PreToolUse` on `Edit`, `MultiEdit`, `Write`, `NotebookEdit` | Follows the documented hook format |
+| Claude Code | `PreToolUse` on `Edit`, `MultiEdit`, `Write`, `NotebookEdit` (plus `Bash`/`PowerShell` with `--guard-shell`); `UserPromptSubmit` + `Stop` for the end-of-turn check | Pre-edit guard verified in the real agent (`npm run e2e:claude`). End-of-turn check: in that script too, not yet confirmed in a real run |
 | Cursor | `preToolUse` on `Write`, `Edit`, `Delete`, `StrReplace` | **Experimental.** Built from Cursor's documentation; not yet confirmed inside the agent |
 | Codex | `PreToolUse` on `apply_patch` (also matches `Edit` and `Write`) | **Experimental.** Built from Codex's documentation; not yet confirmed inside the agent |
 
 **What it does not do.** Read this before relying on it.
 
-- It looks at **paths** in the agent's file-editing tools. A shell command such as `sed -i` or `echo > file` is not
-  intercepted. It is a guardrail for the common case, not a security boundary.
+- Before the edit, it looks at **paths**: the agent's file-editing tools and, with `--guard-shell`, the files a shell
+  command names (`sed -i`, `>`, `tee`, `cp`, `mv`, `rm`, `git checkout <ref> -- file`, `git restore --source`…). A script
+  that writes a file (`node -e`, `python -c`, a build step) names no path, so only the end-of-turn check below sees it.
+  Restoring a file to its committed version (`git checkout -- file`, `git restore file`) is always allowed: it is how an
+  agent undoes a change. It is a guardrail for the common case, not a security boundary.
 - Codex only runs a project's hooks once the project is trusted and you have reviewed the hook in `/hooks`; restart Codex after
   installing. A Cursor hook that fails lets the action through by default, and so does this one: **a problem inside gearness
   never blocks an agent**, by design, so a missing or broken install protects nothing instead of stopping your work.
 - Agents differ in what they report for an edit, and these formats move. If a host sends a shape the guard does not recognise,
   the edit is allowed.
+
+### Changes by any other means: the end-of-turn check (Claude Code)
+
+The pre-edit guard judges what a tool call says it will write. To catch everything else, the same `gearness guard --host
+claude` command also runs on two more Claude Code events:
+
+- `UserPromptSubmit` (when you send a message): it notes which protected files git already shows as changed, with a hash of
+  each. If that hook never ran in a session, the first guarded tool call takes the snapshot instead.
+- `Stop` (when Claude finishes its turn): any protected file whose content differs from that snapshot changed during the
+  turn, whatever wrote it. Claude is told which file and keeps working to undo it, or to tell you that you asked for it. It
+  blocks **once** per turn: when Claude is already continuing because of a stop hook (`stop_hook_active`), it is let go, so
+  a change that cannot or should not be undone never loops.
+
+A lockfile that changed together with its manifest in the same folder (`package-lock.json` with `package.json`,
+`poetry.lock` with `pyproject.toml`, `Cargo.lock` with `Cargo.toml`, `go.sum` with `go.mod`…) is what a package manager
+does on `npm install x` and is never reported. Files git ignores (build output) and folders without git are out of scope, and
+files that were already changed when the turn started are judged by whether they changed again.
 
 **Checking it.** After installing, ask the agent to edit a protected file. The edit must be refused with a message naming the
 path. If it is not, the hook is not loaded (trust, restart, or the wrong folder). You can also feed the guard a payload by hand:
@@ -69,7 +89,9 @@ print a denial the same way and print nothing to allow, because Codex rejects an
 
 ## Git pre-commit
 
-`gearness check --staged` checks the staged files before each commit, for humans and agents alike. gearness writes to
+`gearness check --staged` checks the staged files before each commit, for humans and agents alike. A protected file in
+the commit gets a warning (`guard/protected`), not an error: a person may regenerate a generated file on purpose, and a
+lockfile staged together with its manifest gets nothing. gearness writes to
 `.husky/pre-commit` when the repository uses husky, prints a snippet for `lefthook.yml` or `.pre-commit-config.yaml`
 when those exist, and otherwise installs a plain `.git/hooks/pre-commit` (appending to an existing one).
 

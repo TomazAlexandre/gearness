@@ -6,7 +6,8 @@ import path from "node:path";
  *
  * This is a seatbelt against the common ways an agent reaches for the shell, NOT a sandbox. It is deliberately
  * conservative: it reports a path only when a known command or a redirection clearly targets it. What it cannot see
- * (a script that writes files, `xargs rm`, `find -delete`, unexpanded globs like `*.json`, `$VARIABLES`) is not reported.
+ * (a script that writes files, `xargs rm`, `find -delete`, unexpanded globs like `*.json`, `$VARIABLES`) is not reported:
+ * the end-of-turn check (turn-guard.ts) catches those after the fact, through git.
  * Every path returned is absolute, resolved against `baseDir` and any `cd` earlier in the same command.
  */
 
@@ -242,10 +243,61 @@ function walk(command: string, startDir: string, depth: number, out: string[]): 
       add(positional(args).pop());
     } else if (IN_PLACE.has(name)) {
       if (inPlaceFlag(name, args)) for (const a of editedByInPlace(args)) add(a);
+    } else if (name === "git") {
+      const g = gitWrites(args);
+      for (const a of g.files) out.push(path.resolve(dir, g.dir, a));
     } else if (name === "dd") {
       for (const a of args) if (a.startsWith("of=")) add(a.slice(3));
     }
   }
+}
+
+/** Git global options that take a value (`git -C dir status`). */
+const GIT_VALUE_OPTS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
+
+/**
+ * Files a git command overwrites, moves or deletes in the working tree, and the directory they are relative to (`-C`).
+ * Restoring a file to its committed version (`git checkout -- f`, `git restore f`) is NOT a write here: it is how an
+ * agent undoes a change. Taking content from another ref is: `git checkout main -- f`, `git checkout main f`,
+ * `git restore --source=main f`. `git mv` and `git rm` (without --cached) count too.
+ */
+export function gitWrites(args: string[]): { dir: string; files: string[] } {
+  let dir = ".";
+  let i = 0;
+  for (; i < args.length; i++) {
+    const a = args[i] ?? "";
+    if (a === "-C") dir = path.join(dir, args[++i] ?? "");
+    else if (GIT_VALUE_OPTS.has(a)) i++;
+    else if (!a.startsWith("-")) break;
+  }
+  const sub = args[i];
+  const rest = args.slice(i + 1);
+  const dashDash = rest.indexOf("--");
+  const before = dashDash >= 0 ? rest.slice(0, dashDash) : rest;
+  const after = dashDash >= 0 ? rest.slice(dashDash + 1) : [];
+  const opts = before.filter((a) => a.startsWith("-"));
+  const posBefore: string[] = [];
+  for (let k = 0; k < before.length; k++) {
+    const a = before[k] ?? "";
+    if (/^-[bB]$|^--orphan$|^-s$|^--source$|^--conflict$|^--pathspec-from-file$/.test(a)) k++; // their value is not a path
+    else if (!a.startsWith("-")) posBefore.push(a);
+  }
+  const files: string[] = [];
+  if (sub === "checkout") {
+    if (opts.some((o) => /^-[bB]$|^--orphan$/.test(o))) return { dir, files: [] };
+    if (dashDash >= 0) {
+      if (posBefore.length) files.push(...after); // git checkout <ref> -- <paths>
+    } else if (posBefore.length >= 2) files.push(...posBefore.slice(1)); // git checkout <ref> <paths>
+  } else if (sub === "restore") {
+    const source = before.some((a, k) => a === "-s" || a === "--source" || a.startsWith("--source=") || (/^-[A-Za-z]*s$/.test(a) && k < before.length - 1));
+    const stagedOnly = before.some((a) => a === "--staged" || a === "-S") && !before.some((a) => a === "--worktree" || a === "-W");
+    if (source && !stagedOnly) files.push(...posBefore, ...after);
+  } else if (sub === "mv") {
+    files.push(...posBefore, ...after);
+  } else if (sub === "rm") {
+    if (!before.includes("--cached")) files.push(...posBefore, ...after);
+  }
+  return { dir, files: files.filter((f) => f && !/[$\0]/.test(f) && !f.startsWith("~") && !f.startsWith(":")) };
 }
 
 /** Absolute paths the command would write, delete or move. Never throws. */

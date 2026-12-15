@@ -84,7 +84,9 @@ protected:
 Repo-relative globs for files an agent must not edit by hand: generated code, lockfiles, vendored code. They are enforced
 **before** the edit by `gearness guard`, a hook for Claude Code, Cursor and Codex (see
 [integrations.md](integrations.md#protected-paths-refusing-edits-before-they-happen)). Absolute paths and `..` are rejected.
-The list is advice with teeth, not a sandbox: it covers the agents' file-editing tools, not shell commands.
+With Claude Code, an end-of-turn check also reports a protected file changed by any other means (a script, a build step),
+and the pre-commit hook warns when one is committed. A lockfile that changes together with its manifest is never reported.
+The list is advice with teeth, not a sandbox.
 
 ## Workspaces (monorepos)
 
