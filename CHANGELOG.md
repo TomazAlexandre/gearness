@@ -2,6 +2,13 @@
 
 
 
+## [1.2.0](https://github.com/TomazAlexandre/gearness/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* check lockfile sources (https, allowed registries, also on commit) and warn when CI uses npm install ([#53](https://github.com/TomazAlexandre/gearness/issues/53)) ([b283a92](https://github.com/TomazAlexandre/gearness/commit/b283a92530d95d76bb7c8938f43462b580c52560))
+
 ## [1.1.0](https://github.com/TomazAlexandre/gearness/compare/v1.0.0...v1.1.0) (2026-12-15)
 
 
